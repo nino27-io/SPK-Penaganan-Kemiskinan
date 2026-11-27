@@ -1,0 +1,84 @@
+
+{% extends "base.html" %}
+
+{% block title %}Input Dataset | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Input Dataset{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">TAHAP 01</span>
+    <h1>Input Dataset</h1>
+    <p>Pilih sumber data yang akan digunakan dalam proses analisis.</p>
+</div>
+
+<form method="POST" enctype="multipart/form-data" id="datasetForm">
+    <div class="dataset-choice-grid">
+        <label class="dataset-option">
+            <input type="radio" name="source" value="default" checked>
+            <div class="dataset-option-content">
+                <div class="option-icon"><i class="bi bi-database-check"></i></div>
+                <h3>Dataset Bawaan</h3>
+                <p>Menggunakan dataset kemiskinan kabupaten/kota Indonesia Timur yang tersedia dalam aplikasi.</p>
+                <span class="option-tag">Direkomendasikan untuk pengujian</span>
+            </div>
+        </label>
+
+        <label class="dataset-option">
+            <input type="radio" name="source" value="upload">
+            <div class="dataset-option-content">
+                <div class="option-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                <h3>Unggah Dataset</h3>
+                <p>Gunakan dataset Excel sendiri dengan struktur kolom yang sesuai dengan format aplikasi.</p>
+                <span class="option-tag">File .xlsx</span>
+            </div>
+        </label>
+    </div>
+
+    <div class="upload-panel" id="uploadPanel">
+        <label for="dataset" class="form-label fw-semibold">Pilih file Excel</label>
+        <input type="file" name="dataset" id="dataset" class="form-control" accept=".xlsx">
+        <small class="text-muted">
+            Pastikan nama dan urutan kolom sama dengan struktur dataset bawaan.
+        </small>
+    </div>
+
+    <div class="info-panel mt-4">
+        <i class="bi bi-info-circle"></i>
+        <div>
+            <strong>Validasi dataset</strong>
+            <p class="mb-0">
+                Sistem akan memeriksa nilai kosong, duplikasi, nilai negatif,
+                rentang indikator, serta konsistensi total persentase pendidikan.
+            </p>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary-custom">
+            Validasi dan Evaluasi Dataset <i class="bi bi-arrow-right"></i>
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const sourceInputs = document.querySelectorAll('input[name="source"]');
+    const uploadPanel = document.getElementById("uploadPanel");
+    const datasetInput = document.getElementById("dataset");
+
+    function updateUploadPanel() {
+        const selected = document.querySelector('input[name="source"]:checked');
+        const isUpload = selected && selected.value === "upload";
+
+        uploadPanel.classList.toggle("show", isUpload);
+        datasetInput.required = isUpload;
+    }
+
+    sourceInputs.forEach(input => {
+        input.addEventListener("change", updateUploadPanel);
+    });
+
+    updateUploadPanel();
+</script>
+{% endblock %}

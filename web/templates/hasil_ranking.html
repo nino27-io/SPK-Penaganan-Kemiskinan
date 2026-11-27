@@ -1,0 +1,277 @@
+
+{% extends "base.html" %}
+
+{% block title %}Hasil Ranking | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Hasil Perankingan{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">TAHAP 05</span>
+    <h1>Hasil Perankingan TOPSIS</h1>
+    <p>Urutan prioritas wilayah berdasarkan nilai preferensi dari alternatif yang dipilih.</p>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <span>Total Wilayah Dataset</span>
+        <strong>{{ data.total_wilayah }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Alternatif TOPSIS</span>
+        <strong>{{ data.total_alternatif }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Jumlah Cluster</span>
+        <strong>{{ data.selected_k }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Consistency Ratio</span>
+        <strong>{{ "%.4f"|format(data.consistency["Consistency Ratio"]) }}</strong>
+        <small class="text-success">Konsisten</small>
+    </div>
+</div>
+
+<div class="content-card ranking-highlight">
+    <div>
+        <span class="eyebrow">PRIORITAS PERINGKAT PERTAMA</span>
+        <h2>{{ data.top_10[0]["kabupaten_kota"] }}</h2>
+        <p>Wilayah dengan nilai preferensi TOPSIS tertinggi dalam alternatif terpilih.</p>
+    </div>
+    <div class="highlight-score">
+        <span>Nilai Preferensi</span>
+        <strong>{{ "%.6f"|format(data.top_10[0]["nilai_preferensi"]) }}</strong>
+    </div>
+</div>
+
+<div class="chart-grid mt-4">
+    <div class="content-card">
+        <h3>Top 10 Wilayah</h3>
+        <p class="text-muted small">Perbandingan nilai preferensi TOPSIS.</p>
+        <div class="chart-container chart-container-large">
+            <canvas id="rankingChart"></canvas>
+        </div>
+    </div>
+
+    <div class="content-card">
+        <h3>Bobot AHP</h3>
+        <p class="text-muted small">Bobot prioritas setiap kriteria.</p>
+        <div class="chart-container chart-container-large">
+            <canvas id="weightChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="content-card mt-4">
+    <div class="card-heading">
+        <div>
+            <h2>Bobot dan Konsistensi AHP</h2>
+            <p>Bobot kriteria yang digunakan dalam perhitungan TOPSIS.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table custom-table">
+            <thead>
+                <tr>
+                    <th>Kriteria</th>
+                    <th>Bobot</th>
+                    <th>Jenis</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in data.weights %}
+                <tr>
+                    <td>{{ item["Kriteria"] }}</td>
+                    <td>{{ "%.6f"|format(item["Bobot"]) }}</td>
+                    <td>
+                        {% set criterion_keys = ["jpm", "p1", "p2", "pendidikan_bawah_sd", "pendidikan_sd_smp", "pendidikan_sma"] %}
+                        {% set key = criterion_keys[loop.index0] %}
+                        <span class="type-badge">{{ data.criteria_types[key]|upper }}</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="consistency-grid">
+        <div><span>Lambda Maksimum</span><strong>{{ "%.6f"|format(data.consistency["Lambda Maksimum"]) }}</strong></div>
+        <div><span>Consistency Index</span><strong>{{ "%.6f"|format(data.consistency["Consistency Index"]) }}</strong></div>
+        <div><span>Random Index</span><strong>{{ "%.4f"|format(data.consistency["Random Index"]) }}</strong></div>
+        <div><span>Consistency Ratio</span><strong>{{ "%.6f"|format(data.consistency["Consistency Ratio"]) }}</strong></div>
+    </div>
+</div>
+
+<div class="content-card mt-4">
+    <div class="card-heading">
+        <div>
+            <h2>Tabel Hasil Perankingan</h2>
+            <p>Seluruh alternatif yang masuk ke dalam perhitungan TOPSIS.</p>
+        </div>
+        <button class="btn-outline-custom" onclick="window.print()">
+            <i class="bi bi-printer"></i> Cetak
+        </button>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table custom-table align-middle" id="rankingTable">
+            <thead>
+                <tr>
+                    <th>Peringkat</th>
+                    <th>Kabupaten/Kota</th>
+                    <th>Cluster</th>
+                    <th>D+</th>
+                    <th>D-</th>
+                    <th>Nilai Preferensi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data.results %}
+                <tr>
+                    <td>
+                        {% if row["peringkat"] == 1 %}
+                            <span class="rank-first"><i class="bi bi-trophy-fill"></i> 1</span>
+                        {% else %}
+                            <strong>{{ row["peringkat"] }}</strong>
+                        {% endif %}
+                    </td>
+                    <td>{{ row["kabupaten_kota"] }}</td>
+                    <td><span class="k-badge">{{ row["cluster"] }}</span></td>
+                    <td>{{ "%.6f"|format(row["D_plus"]) }}</td>
+                    <td>{{ "%.6f"|format(row["D_minus"]) }}</td>
+                    <td><strong>{{ "%.6f"|format(row["nilai_preferensi"]) }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="info-panel mt-4">
+    <i class="bi bi-shield-check"></i>
+    <div>
+        <strong>Interpretasi hasil</strong>
+        <p class="mb-0">
+            Nilai preferensi TOPSIS yang lebih tinggi menunjukkan alternatif
+            yang relatif lebih dekat dengan solusi ideal positif dan lebih
+            jauh dari solusi ideal negatif berdasarkan bobot dan orientasi
+            kriteria yang digunakan. Ranking ini merupakan hasil analisis
+            pendukung keputusan, bukan penetapan resmi penerima bantuan sosial.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+
+{% block scripts %}
+<div id="rankingChartData"
+     data-ranking='{{ data.top_10|tojson|forceescape }}'
+     data-weights='{{ data.weights|tojson|forceescape }}'>
+</div>
+
+<script>
+(function () {
+    const chartDataElement = document.getElementById("rankingChartData");
+
+    if (!chartDataElement) return;
+
+    const rankingRows = JSON.parse(
+        chartDataElement.dataset.ranking
+    );
+
+    const weightRows = JSON.parse(
+        chartDataElement.dataset.weights
+    );
+
+    // Grafik Top 10 Ranking TOPSIS
+    const rankingCanvas = document.getElementById("rankingChart");
+
+    if (rankingCanvas) {
+        new Chart(rankingCanvas, {
+            type: "bar",
+            data: {
+                labels: rankingRows.map(
+                    row => row.kabupaten_kota
+                ),
+                datasets: [{
+                    label: "Nilai Preferensi",
+                    data: rankingRows.map(
+                        row => row.nilai_preferensi
+                    ),
+                    backgroundColor: "#3D5B4C",
+                    borderRadius: 7,
+                    maxBarThickness: 28
+                }]
+            },
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1000
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: {
+                            color: "#E8E6E0"
+                        }
+                    },
+                    y: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // Grafik Bobot AHP
+    const weightCanvas = document.getElementById("weightChart");
+
+    if (weightCanvas) {
+        new Chart(weightCanvas, {
+            type: "doughnut",
+            data: {
+                labels: weightRows.map(
+                    row => row.Kriteria
+                ),
+                datasets: [{
+                    data: weightRows.map(
+                        row => row.Bobot
+                    ),
+                    backgroundColor: [
+                        "#3D5B4C",
+                        "#78917F",
+                        "#A8B8AA",
+                        "#FF1F9E",
+                        "#D7A0BF",
+                        "#DCDAD5"
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#FFFFFF"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 1000
+                },
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

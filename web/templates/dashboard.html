@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+{% set dashboard_data = data|default({}, true) %}
+{% set top_10 = dashboard_data.get('top_10', []) %}
+{% set total_wilayah = dashboard_data.get('total_wilayah', 0) %}
+{% set total_alternatif = dashboard_data.get('total_alternatif', 0) %}
+{% set total_cluster = dashboard_data.get('total_cluster', 0) %}
+{% set jumlah_dikecualikan = dashboard_data.get('jumlah_cluster_dikecualikan', 0) %}
+{% set k_final = dashboard_data.get('k_final', 0) %}
+{% set excluded_clusters = dashboard_data.get('excluded_clusters', []) %}
+{% set consistency_ratio = dashboard_data.get('consistency_ratio', 0) %}
+{% set ahp_consistent = dashboard_data.get('ahp_consistent', false) %}
+
+<div class="mb-4">
+    <div class="small fw-bold mb-2" style="color:#3D5B4C; letter-spacing:1px;">
+        RINGKASAN ANALISIS
+    </div>
+
+    <p class="text-muted">
+        Ringkasan hasil analisis prioritas wilayah kemiskinan
+        menggunakan K-Means, AHP, dan TOPSIS.
+    </p>
+</div>
+
+<!-- STATISTICS -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="stat-label">Total Wilayah</span>
+                <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
+            </div>
+            <div class="stat-value counter" data-value="{{ total_wilayah }}">{{ total_wilayah }}</div>
+            <div class="stat-note">Kabupaten/kota dalam dataset</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="stat-label">Alternatif TOPSIS</span>
+                <div class="stat-icon pink"><i class="bi bi-list-ol"></i></div>
+            </div>
+            <div class="stat-value counter" data-value="{{ total_alternatif }}">{{ total_alternatif }}</div>
+            <div class="stat-note">Wilayah yang diperingkat</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="stat-label">Jumlah Cluster</span>
+                <div class="stat-icon"><i class="bi bi-diagram-3"></i></div>
+            </div>
+            <div class="stat-value counter" data-value="{{ total_cluster }}">{{ total_cluster }}</div>
+            <div class="stat-note">K-Means dengan K = {{ k_final }}</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <span class="stat-label">Cluster Dikecualikan</span>
+                <div class="stat-icon pink"><i class="bi bi-funnel"></i></div>
+            </div>
+            <div class="stat-value counter" data-value="{{ jumlah_dikecualikan }}">{{ jumlah_dikecualikan }}</div>
+            <div class="stat-note">Tidak masuk pemeringkatan</div>
+        </div>
+    </div>
+</div>
+
+<!-- CHART AND AHP -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-xl-7">
+        <div class="content-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h5 class="card-heading">Peringkat Prioritas Wilayah</h5>
+                    <p class="card-subheading mb-0">Nilai preferensi TOPSIS untuk 10 wilayah teratas</p>
+                </div>
+                <span class="badge-accent">TOP 10</span>
+            </div>
+            <div class="chart-container"><canvas id="rankingChart"></canvas></div>
+            <div id="chartEmpty" class="text-center text-secondary small py-5 d-none">Data grafik belum tersedia.</div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-5">
+        <div class="content-card">
+            <h5 class="card-heading">Konsistensi AHP</h5>
+            <p class="card-subheading mb-4">Pemeriksaan konsistensi matriks perbandingan berpasangan</p>
+            <div class="d-flex justify-content-between align-items-end">
+                <div>
+                    <div class="card-subheading mb-1">Consistency Ratio</div>
+                    <div class="consistency-value">{{ "%.5f"|format(consistency_ratio|float) }}</div>
+                </div>
+                {% if ahp_consistent %}
+                    <span class="badge-success-soft"><i class="bi bi-check-circle me-1"></i> Konsisten</span>
+                {% else %}
+                    <span class="badge-accent"><i class="bi bi-exclamation-circle me-1"></i> Tidak Konsisten</span>
+                {% endif %}
+            </div>
+            <div class="progress-track mt-4"><div class="progress-fill" id="ahpProgress" data-progress="{{ [[consistency_ratio|float * 100, 0]|max, 100]|min }}"></div></div>
+            <div class="d-flex justify-content-between mt-2">
+                <span class="card-subheading">Nilai CR</span>
+                <span class="card-subheading">Batas CR &lt; 0,10</span>
+            </div>
+            <hr class="my-4">
+            <h6 class="card-heading">Konfigurasi Clustering</h6>
+            <div class="d-flex justify-content-between mt-3">
+                <span class="card-subheading">Jumlah cluster</span>
+                <strong>{{ k_final }}</strong>
+            </div>
+            <div class="d-flex justify-content-between mt-3">
+                <span class="card-subheading">Cluster dikecualikan</span>
+                <strong>{{ excluded_clusters|join(", ") if excluded_clusters else "-" }}</strong>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOPSIS TABLE -->
+<div class="content-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h5 class="card-heading">10 Wilayah Prioritas Teratas</h5>
+            <p class="card-subheading mb-0">Hasil pemeringkatan berdasarkan nilai preferensi TOPSIS</p>
+        </div>
+        <span class="badge-accent">METODE TOPSIS</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th width="100">Peringkat</th>
+                    <th>Nama Kabupaten/Kota</th>
+                    <th width="190">Nilai Preferensi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in top_10 %}
+                <tr>
+                    <td><span class="rank-number">#{{ item.get('peringkat', loop.index) }}</span></td>
+                    <td class="fw-semibold">{{ item.get('kabupaten_kota', '-') }}</td>
+                    <td>{{ "%.6f"|format(item.get('nilai_preferensi', 0)|float) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3" class="text-center text-secondary py-4">Belum ada hasil pemeringkatan.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script id="rankingData" type="application/json">
+    {{ top_10 | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const counters = document.querySelectorAll(".counter");
+    counters.forEach(function (element) {
+        const target = Number(element.dataset.value);
+        if (!Number.isFinite(target)) return;
+        const duration = 900;
+        const startTime = performance.now();
+        function updateCounter(currentTime) {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            element.textContent = Math.round(target * eased);
+            if (progress < 1) requestAnimationFrame(updateCounter);
+            else element.textContent = Math.round(target);
+        }
+        requestAnimationFrame(updateCounter);
+    });
+
+    const rankingElement = document.getElementById("rankingData");
+    let rankingData = [];
+    try { rankingData = JSON.parse(rankingElement.textContent); } catch (e) { console.error(e); }
+
+    const chartCanvas = document.getElementById("rankingChart");
+    const chartEmpty = document.getElementById("chartEmpty");
+    if (!Array.isArray(rankingData) || rankingData.length === 0) {
+        chartCanvas?.classList.add("d-none");
+        chartEmpty?.classList.remove("d-none");
+        return;
+    }
+
+    const validData = rankingData.filter(item => item && typeof item.kabupaten_kota === "string" && Number.isFinite(Number(item.nilai_preferensi)));
+    if (validData.length === 0) {
+        chartCanvas.classList.add("d-none");
+        if (chartEmpty) { chartEmpty.classList.remove("d-none"); chartEmpty.textContent = "Data grafik tidak valid."; }
+        return;
+    }
+
+    const labels = validData.map(item => item.kabupaten_kota);
+    const values = validData.map(item => Number(item.nilai_preferensi));
+
+    new Chart(chartCanvas, {
+        type: "bar",
+        data: {
+            labels: labels,
+            datasets: [{
+                data: values,
+                backgroundColor: labels.map((_, index) => index === 0 ? "#FF1F9E" : "#3D5B4C"),
+                borderRadius: 7,
+                barThickness: 15
+            }]
+        },
+        options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: context => " Nilai: " + Number(context.raw).toFixed(6) } }
+            },
+            scales: {
+                x: { beginAtZero: true, grid: { color: "#EAE8E2" } },
+                y: { grid: { display: false } }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

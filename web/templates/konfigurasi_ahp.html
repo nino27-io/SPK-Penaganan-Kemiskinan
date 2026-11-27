@@ -1,0 +1,182 @@
+
+{% extends "base.html" %}
+
+{% block title %}Konfigurasi AHP | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Konfigurasi AHP dan TOPSIS{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">TAHAP 04</span>
+    <h1>Bobot Kriteria dan Jenis Kriteria</h1>
+    <p>Atur tingkat kepentingan antarkriteria dan tentukan orientasi setiap kriteria untuk TOPSIS.</p>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <span>Alternatif Terpilih</span>
+        <strong>{{ total_alternatif }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Jumlah Kriteria</span>
+        <strong>6</strong>
+    </div>
+</div>
+
+<form method="POST" id="ahpForm">
+    <div class="content-card">
+        <div class="card-heading">
+            <div>
+                <h2>Matriks Perbandingan Berpasangan AHP</h2>
+                <p>Isi nilai kepentingan kriteria pada bagian segitiga atas matriks.</p>
+            </div>
+        </div>
+
+        <div class="info-panel mb-4">
+            <i class="bi bi-info-circle"></i>
+            <div>
+                <strong>Skala perbandingan Saaty</strong>
+                <p class="mb-0">
+                    1 = sama penting, 3 = sedikit lebih penting,
+                    5 = lebih penting, 7 = sangat lebih penting,
+                    9 = mutlak lebih penting. Nilai 2, 4, 6, dan 8
+                    dapat digunakan sebagai nilai antara.
+                    Nilai kebalikannya merepresentasikan arah perbandingan sebaliknya.
+                </p>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table ahp-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Kriteria</th>
+                        {% for name in criteria_names %}
+                        <th>{{ name }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in range(6) %}
+                    <tr>
+                        <th>{{ criteria_names[i] }}</th>
+                        {% for j in range(6) %}
+                        <td>
+                            {% if i == j %}
+                                <span class="matrix-diagonal">1</span>
+                            {% elif j > i %}
+                                <input
+                                    class="form-control matrix-input"
+                                    type="number"
+                                    name="m_{{ i }}_{{ j }}"
+                                    min="0.001"
+                                    step="any"
+                                    value="{{ initial_values['m_' ~ i ~ '_' ~ j] }}"
+                                    required
+                                >
+                            {% else %}
+                                <span class="matrix-reciprocal" data-i="{{ i }}" data-j="{{ j }}">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <p class="text-muted small mb-0">
+            Nilai awal menggunakan matriks eksperimen. Silakan ubah sesuai
+            dasar pertimbangan dan justifikasi penelitian.
+        </p>
+    </div>
+
+    <div class="content-card mt-4">
+        <h2>Jenis Kriteria TOPSIS</h2>
+        <p class="text-muted">
+            Benefit berarti nilai lebih besar dianggap lebih diutamakan.
+            Cost berarti nilai lebih kecil dianggap lebih diutamakan.
+        </p>
+
+        <div class="criteria-type-list">
+            {% for criterion in criteria_columns %}
+            <div class="criteria-type-row">
+                <div>
+                    <strong>{{ criteria_labels[criterion] }}</strong>
+                    <small>{{ criterion }}</small>
+                </div>
+
+                <select class="form-select criteria-select" name="type_{{ criterion }}" required>
+                    <option value="benefit" {% if default_types[criterion] == 'benefit' %}selected{% endif %}>Benefit</option>
+                    <option value="cost" {% if default_types[criterion] == 'cost' %}selected{% endif %}>Cost</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="info-panel mt-4">
+            <i class="bi bi-exclamation-triangle"></i>
+            <div>
+                <strong>Periksa dasar penentuan benefit/cost</strong>
+                <p class="mb-0">
+                    Orientasi kriteria harus sesuai dengan makna indikator dan
+                    tujuan prioritas penelitian. Perubahan orientasi dapat
+                    mengubah hasil ranking, sehingga perlu dijelaskan dalam
+                    metodologi.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary-custom">
+            Hitung AHP dan TOPSIS <i class="bi bi-calculator"></i>
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const matrixInputs = document.querySelectorAll(".matrix-input");
+
+    function updateReciprocals() {
+        matrixInputs.forEach(input => {
+            const parts = input.name.split("_");
+            const i = Number(parts[1]);
+            const j = Number(parts[2]);
+
+            const reciprocal = document.querySelector(
+                `.matrix-reciprocal[data-i="${j}"][data-j="${i}"]`
+            );
+
+            if (!reciprocal) return;
+
+            const value = Number(input.value);
+
+            reciprocal.textContent =
+                Number.isFinite(value) && value > 0
+                ? (1 / value).toFixed(4)
+                : "—";
+        });
+    }
+
+    matrixInputs.forEach(input => {
+        input.addEventListener("input", updateReciprocals);
+    });
+
+    updateReciprocals();
+
+    document.getElementById("ahpForm").addEventListener("submit", event => {
+        for (const input of matrixInputs) {
+            const value = Number(input.value);
+
+            if (!Number.isFinite(value) || value <= 0) {
+                event.preventDefault();
+                alert("Semua nilai perbandingan AHP harus berupa angka positif.");
+                input.focus();
+                return;
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+
+{% block title %}Evaluasi Cluster | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Evaluasi K-Means{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">TAHAP 02</span>
+    <h1>Evaluasi K-Means</h1>
+    <p>Bandingkan hasil evaluasi beberapa jumlah cluster sebelum menentukan K final.</p>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <span>Dataset</span>
+        <strong class="summary-text">{{ data.filename }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Total Wilayah</span>
+        <strong>{{ data.total_wilayah }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Jumlah Kandidat K</span>
+        <strong>{{ data.evaluation|length }}</strong>
+    </div>
+</div>
+
+<div class="content-card">
+    <div class="card-heading">
+        <div>
+            <h2>Hasil Evaluasi Model</h2>
+            <p>Nilai Silhouette lebih tinggi umumnya menunjukkan pemisahan cluster yang lebih baik. Nilai DBI lebih rendah menunjukkan cluster yang lebih kompak dan terpisah.</p>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table custom-table align-middle">
+            <thead>
+                <tr>
+                    <th>K</th>
+                    <th>Silhouette Score</th>
+                    <th>Davies-Bouldin Index</th>
+                    <th>Inertia</th>
+                    <th>Iterasi</th>
+                    <th>Ukuran Cluster</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data.evaluation %}
+                <tr>
+                    <td><span class="k-badge">{{ row["K"] }}</span></td>
+                    <td>{{ "%.6f"|format(row["Silhouette Score"]) }}</td>
+                    <td>{{ "%.6f"|format(row["Davies-Bouldin Index"]) }}</td>
+                    <td>{{ "%.6f"|format(row["Inertia"]) }}</td>
+                    <td>{{ row["Iterations"] }}</td>
+                    <td class="cluster-size-cell">{{ row["Cluster Sizes"] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="chart-grid mt-4">
+    <div class="content-card">
+        <h3>Silhouette Score</h3>
+        <p class="text-muted small">Semakin tinggi semakin baik.</p>
+        <div class="chart-container"><canvas id="silhouetteChart"></canvas></div>
+    </div>
+
+    <div class="content-card">
+        <h3>Davies-Bouldin Index</h3>
+        <p class="text-muted small">Semakin rendah semakin baik.</p>
+        <div class="chart-container"><canvas id="dbiChart"></canvas></div>
+    </div>
+
+    <div class="content-card chart-full">
+        <h3>Elbow Method — Inertia</h3>
+        <p class="text-muted small">Amati perubahan penurunan inertia ketika jumlah cluster bertambah.</p>
+        <div class="chart-container chart-container-large"><canvas id="inertiaChart"></canvas></div>
+    </div>
+</div>
+
+<div class="info-panel mt-4">
+    <i class="bi bi-lightbulb"></i>
+    <div>
+        <strong>Catatan interpretasi</strong>
+        <p class="mb-0">
+            Tidak ada satu metrik yang cukup untuk menentukan K terbaik.
+            Pertimbangkan Silhouette Score, Davies-Bouldin Index, Inertia,
+            ukuran setiap cluster, dan kemudahan interpretasi hasilnya.
+        </p>
+    </div>
+</div>
+
+<div class="content-card mt-4">
+    <h2>Pilih Jumlah Cluster</h2>
+    <p class="text-muted">Tentukan nilai K yang akan digunakan untuk membentuk profil wilayah.</p>
+
+    <form method="POST" action="{{ url_for('main.pilih_cluster') }}">
+        <div class="k-selection-grid">
+            {% for row in data.evaluation %}
+            <label class="k-option">
+                <input type="radio" name="selected_k" value="{{ row['K'] }}" required>
+                <span class="k-option-content">
+                    <strong>K = {{ row["K"] }}</strong>
+                    <small>Silhouette: {{ "%.4f"|format(row["Silhouette Score"]) }}</small>
+                    <small>DBI: {{ "%.4f"|format(row["Davies-Bouldin Index"]) }}</small>
+                </span>
+            </label>
+            {% endfor %}
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn-primary-custom">
+                Gunakan K Terpilih <i class="bi bi-arrow-right"></i>
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+
+
+
+{% block scripts %}
+<div id="evaluationData"
+     data-evaluation='{{ data.evaluation|tojson|forceescape }}'>
+</div>
+
+<script>
+(function () {
+    const element = document.getElementById("evaluationData");
+
+    if (!element) return;
+
+    const evaluationRows = JSON.parse(
+        element.dataset.evaluation
+    );
+
+    const labels = evaluationRows.map(
+        row => "K = " + row.K
+    );
+
+    function createChart(canvasId, label, values, color) {
+        const canvas = document.getElementById(canvasId);
+
+        if (!canvas) return;
+
+        new Chart(canvas, {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: label,
+                    data: values,
+                    borderColor: color,
+                    backgroundColor: color + "20",
+                    pointBackgroundColor: "#FF1F9E",
+                    pointRadius: 5,
+                    pointHoverRadius: 7,
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 900
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: {
+                            color: "#E8E6E0"
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    createChart(
+        "silhouetteChart",
+        "Silhouette Score",
+        evaluationRows.map(row => row["Silhouette Score"]),
+        "#3D5B4C"
+    );
+
+    createChart(
+        "dbiChart",
+        "Davies-Bouldin Index",
+        evaluationRows.map(row => row["Davies-Bouldin Index"]),
+        "#FF1F9E"
+    );
+
+    createChart(
+        "inertiaChart",
+        "Inertia",
+        evaluationRows.map(row => row["Inertia"]),
+        "#78917F"
+    );
+})();
+</script>
+{% endblock %}

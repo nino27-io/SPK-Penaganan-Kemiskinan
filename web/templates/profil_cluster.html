@@ -1,0 +1,91 @@
+
+{% extends "base.html" %}
+
+{% block title %}Profil Cluster | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Profil Cluster{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">TAHAP 03</span>
+    <h1>Profil dan Karakteristik Cluster</h1>
+    <p>Amati karakteristik setiap kelompok wilayah, lalu pilih cluster yang akan dianalisis menggunakan TOPSIS.</p>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <span>Jumlah Cluster</span>
+        <strong>{{ data.selected_k }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Total Wilayah</span>
+        <strong>{{ data.total_wilayah }}</strong>
+    </div>
+    <div class="summary-card">
+        <span>Dataset</span>
+        <strong class="summary-text">{{ data.filename }}</strong>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('main.pilih_alternatif') }}">
+    <div class="cluster-profile-grid">
+        {% for cluster in data.profiles %}
+        <label class="cluster-profile-card">
+            <input type="checkbox" name="clusters" value="{{ cluster.cluster }}">
+
+            <div class="cluster-card-top">
+                <span class="cluster-label">CLUSTER {{ cluster.cluster }}</span>
+                <span class="cluster-count">{{ cluster.jumlah_wilayah }} wilayah</span>
+            </div>
+
+            <div class="cluster-score">
+                <span>Skor kerentanan</span>
+                <strong>{{ "%.4f"|format(cluster.skor_kerentanan) }}</strong>
+            </div>
+
+            <div class="profile-metric">
+                <span>Rata-rata Silhouette</span>
+                <strong>{{ "%.4f"|format(cluster.mean_silhouette) }}</strong>
+            </div>
+
+            <div class="profile-metric">
+                <span>Silhouette negatif</span>
+                <strong>{{ cluster.silhouette_negatif }}</strong>
+            </div>
+
+            <div class="profile-divider"></div>
+
+            {% for key, label in criteria_labels.items() %}
+            <div class="profile-metric">
+                <span>{{ label }}</span>
+                <strong>{{ "%.3f"|format(cluster[key]) }}</strong>
+            </div>
+            {% endfor %}
+
+            <div class="select-indicator">
+                <i class="bi bi-check-circle-fill"></i>
+                Pilih cluster ini
+            </div>
+        </label>
+        {% endfor %}
+    </div>
+
+    <div class="info-panel mt-4">
+        <i class="bi bi-info-circle"></i>
+        <div>
+            <strong>Perhatikan perbedaan dua ukuran ini</strong>
+            <p class="mb-0">
+                Skor kerentanan dihitung dari rata-rata indikator JPM, P1, P2,
+                dan pendidikan di bawah SD yang telah dinormalisasi.
+                Sementara itu, Silhouette digunakan untuk menilai kecocokan
+                anggota cluster. Keduanya memiliki fungsi berbeda.
+            </p>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button type="submit" class="btn-primary-custom">
+            Gunakan Cluster Terpilih <i class="bi bi-arrow-right"></i>
+        </button>
+    </div>
+</form>
+{% endblock %}
