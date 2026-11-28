@@ -73,4 +73,4 @@ python -m pytest -q
 - Folder `instance/`, `__pycache__/`, `.env`, dan output runtime diabaikan oleh `.gitignore`.
 
 ## Lisensi
-Internal/academic project - tentukan lisensi sesuai kebutuhan sebelum publikasi.
+akmalwashiatul08@gmail.com - alvinmaulanamks@gmail.com - ilminur528@gmail.com
