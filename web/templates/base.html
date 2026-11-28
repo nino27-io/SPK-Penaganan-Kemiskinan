@@ -1,147 +1,154 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SPK Kemiskinan{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo.svg') }}">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/workflow.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/workflow.css') }}?v=2">
 
     {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% if stepper %}has-stepper{% else %}no-stepper{% endif %}">
+
+<a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
 
 <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar-brand">
-            <div class="brand-icon">
-                <i class="bi bi-bar-chart-steps"></i>
-            </div>
-            <div>
-                <strong>SPK Kemiskinan</strong>
-                <small>Decision Support System</small>
-            </div>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <a href="{{ url_for('main.home') }}" class="brand-link" aria-label="SPK Kemiskinan Beranda">
+                <div class="brand-icon">
+                    <img src="{{ url_for('static', filename='images/logo.svg') }}"
+                         alt="Logo SPK Kemiskinan"
+                         width="38"
+                         height="38"
+                         loading="eager">
+                </div>
+                <div class="brand-text">
+                    <strong>SPK Kemiskinan</strong>
+                    <small>Decision Support System</small>
+                </div>
+            </a>
         </div>
 
-        <div class="sidebar-label">MENU UTAMA</div>
-
-        <nav class="sidebar-nav">
-            <a href="{{ url_for('main.home') }}"
-               class="nav-item {% if request.endpoint == 'main.home' %}active{% endif %}">
-                <i class="bi bi-house-door"></i>
-                <span>Beranda</span>
-            </a>
-
-            <a href="{{ url_for('main.input_dataset') }}"
-               class="nav-item {% if request.endpoint == 'main.input_dataset' %}active{% endif %}">
-                <i class="bi bi-database"></i>
-                <span>Input Dataset</span>
-            </a>
-
-            <a href="{{ url_for('main.evaluasi_cluster') }}"
-               class="nav-item {% if request.endpoint == 'main.evaluasi_cluster' %}active{% endif %}">
-                <i class="bi bi-diagram-3"></i>
-                <span>Evaluasi Cluster</span>
-            </a>
-
-            <a href="{{ url_for('main.profil_cluster') }}"
-               class="nav-item {% if request.endpoint == 'main.profil_cluster' %}active{% endif %}">
-                <i class="bi bi-grid-3x3-gap"></i>
-                <span>Profil Cluster</span>
-            </a>
-
-            <a href="{{ url_for('main.konfigurasi_ahp') }}"
-               class="nav-item {% if request.endpoint == 'main.konfigurasi_ahp' %}active{% endif %}">
-                <i class="bi bi-sliders"></i>
-                <span>AHP & TOPSIS</span>
-            </a>
-
-            <a href="{{ url_for('main.hasil_ranking') }}"
-               class="nav-item {% if request.endpoint == 'main.hasil_ranking' %}active{% endif %}">
-                <i class="bi bi-trophy"></i>
-                <span>Hasil Ranking</span>
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <div class="sidebar-note">
-                <i class="bi bi-info-circle"></i>
-                <span>Hasil sistem merupakan rekomendasi prioritas berdasarkan data dan parameter analisis.</span>
-            </div>
+        <div class="topbar-title">
+            <span>Decision Support System</span>
+            <strong>{% block page_heading %}SPK Kemiskinan{% endblock %}</strong>
         </div>
-    </aside>
 
-    <main class="main-wrapper">
-        <header class="topbar">
-            <button class="sidebar-toggle" id="sidebarToggle" aria-label="Buka menu">
-                <i class="bi bi-list"></i>
-            </button>
-
-            <div class="topbar-title">
-                <span>Decision Support System</span>
-                <strong>{% block page_heading %}SPK Kemiskinan{% endblock %}</strong>
-            </div>
-
+        <div class="topbar-actions">
             <div class="topbar-status">
                 <span class="status-dot"></span>
-                Sistem aktif
+                <span>Sistem aktif</span>
             </div>
-        </header>
 
-        <section class="page-content">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-container">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                                {{ message }}
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
+            <a href="{{ url_for('main.input_dataset') }}" class="btn-topbar-cta" title="Buka tahapan Input Data">
+                <i class="bi bi-play-circle"></i>
+                <span>Mulai Analisis</span>
+            </a>
+        </div>
+    </header>
 
-            {% block content %}{% endblock %}
-        </section>
+    {% if stepper %}
+    <nav class="mobile-stepper" aria-label="Indikator tahapan analisis mobile">
+        <div class="mobile-stepper-header">
+            <span class="mobile-stepper-label">Tahapan SPK</span>
+            <span class="mobile-stepper-counter">Tahap {{ stepper.current }} dari {{ stepper.total }}</span>
+        </div>
+        <ol class="mobile-stepper-dots">
+            {% for step in stepper.steps %}
+            <li class="mobile-step-item mobile-step-{{ step.status }}"
+                {% if step.status == 'active' %}aria-current="step"{% endif %}
+                title="Tahap {{ step.number }}: {{ step.title }} ({{ step.status }})">
+                <span class="mobile-step-dot">
+                    {% if step.status == 'completed' %}
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                    {% else %}
+                        {{ step.number }}
+                    {% endif %}
+                </span>
+                <span class="visually-hidden">{{ step.title }}</span>
+            </li>
+            {% endfor %}
+        </ol>
+    </nav>
+    {% endif %}
 
-        <footer class="app-footer">
-            <span>SPK Kemiskinan · 2026</span>
-            <span>K-Means · AHP · TOPSIS</span>
-        </footer>
-    </main>
+    <div class="main-layout">
+        {% if stepper %}
+        <aside class="stepper-rail" aria-label="Indikator tahapan workflow">
+            <div class="stepper-rail-card">
+                <div class="stepper-rail-header">
+                    <span class="stepper-eyebrow">Alur Analisis</span>
+                    <strong class="stepper-rail-title">Tahapan SPK</strong>
+                    <span class="stepper-rail-caption">Indikator proses sekuensial</span>
+                </div>
+
+                <ol class="stepper-track" role="list">
+                    {% for step in stepper.steps %}
+                    <li class="stepper-node stepper-node-{{ step.status }}"
+                        {% if step.status == 'active' %}aria-current="step"{% endif %}>
+                        <span class="stepper-dot" aria-hidden="true">
+                            {% if step.status == 'completed' %}
+                                <i class="bi bi-check-lg"></i>
+                            {% else %}
+                                {{ step.number }}
+                            {% endif %}
+                        </span>
+
+                        <div class="stepper-meta">
+                            <span class="stepper-step-number">Tahap 0{{ step.number }}</span>
+                            <span class="stepper-step-title">{{ step.title }}</span>
+                            <small class="stepper-step-caption">{{ step.caption }}</small>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ol>
+
+                <div class="stepper-rail-footer">
+                    <i class="bi bi-shield-check"></i>
+                    <span>Tahapan berurutan mengikuti validasi data dan konsistensi matriks.</span>
+                </div>
+            </div>
+        </aside>
+        {% endif %}
+
+        <main class="main-wrapper" id="mainContent">
+            <section class="page-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="flash-container">
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </section>
+
+            <footer class="app-footer">
+                <span>SPK Kemiskinan &middot; 2026</span>
+                <span>K-Means &middot; AHP &middot; TOPSIS</span>
+            </footer>
+        </main>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-
-
-<script>
-    const sidebar = document.getElementById("sidebar");
-    const sidebarToggle = document.getElementById("sidebarToggle");
-
-    sidebarToggle?.addEventListener("click", () => {
-        if (window.innerWidth <= 991) {
-            sidebar.classList.toggle("sidebar-open");
-        } else {
-            document.body.classList.toggle("sidebar-collapsed");
-        }
-    });
-
-    window.addEventListener("resize", () => {
-        if (window.innerWidth > 991) {
-            sidebar.classList.remove("sidebar-open");
-        } else {
-            document.body.classList.remove("sidebar-collapsed");
-        }
-    });
-</script>
 
 {% block scripts %}{% endblock %}
 </body>

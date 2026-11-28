@@ -1,27 +1,32 @@
-
 {% extends "base.html" %}
 
-{% block title %}Profil Cluster | SPK Kemiskinan{% endblock %}
-{% block page_heading %}Profil Cluster{% endblock %}
+{% block title %}Penetapan Wilayah Sasaran | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Penetapan Wilayah Sasaran{% endblock %}
 
 {% block content %}
 <div class="page-intro">
-    <span class="eyebrow">TAHAP 03</span>
-    <h1>Profil dan Karakteristik Cluster</h1>
-    <p>Amati karakteristik setiap kelompok wilayah, lalu pilih cluster yang akan dianalisis menggunakan TOPSIS.</p>
+    <span class="eyebrow">Tahap 03 &mdash; Penetapan Wilayah Sasaran</span>
+    <h1>Profil Cluster &amp; Penetapan Wilayah Sasaran</h1>
+    <p>
+        Tinjau karakteristik setiap kelompok wilayah, lalu tetapkan kelompok mana yang
+        akan menjadi sasaran prioritas. Pengambil kebijakan dapat memperluas atau
+        mempersempit cakupan wilayah intervensi dengan memilih satu atau beberapa cluster.
+    </p>
 </div>
 
 <div class="summary-grid">
     <div class="summary-card">
-        <span>Jumlah Cluster</span>
+        <span>Jumlah Cluster (K)</span>
         <strong>{{ data.selected_k }}</strong>
+        <small>Partisi K-Means terpilih</small>
     </div>
     <div class="summary-card">
         <span>Total Wilayah</span>
         <strong>{{ data.total_wilayah }}</strong>
+        <small>Kabupaten/kota dalam dataset</small>
     </div>
     <div class="summary-card">
-        <span>Dataset</span>
+        <span>Dataset Aktif</span>
         <strong class="summary-text">{{ data.filename }}</strong>
     </div>
 </div>
@@ -33,12 +38,12 @@
             <input type="checkbox" name="clusters" value="{{ cluster.cluster }}">
 
             <div class="cluster-card-top">
-                <span class="cluster-label">CLUSTER {{ cluster.cluster }}</span>
+                <span class="cluster-label">Cluster {{ cluster.cluster }}</span>
                 <span class="cluster-count">{{ cluster.jumlah_wilayah }} wilayah</span>
             </div>
 
             <div class="cluster-score">
-                <span>Skor kerentanan</span>
+                <span>Skor kerentanan ternormalisasi</span>
                 <strong>{{ "%.4f"|format(cluster.skor_kerentanan) }}</strong>
             </div>
 
@@ -48,22 +53,26 @@
             </div>
 
             <div class="profile-metric">
-                <span>Silhouette negatif</span>
+                <span>Anggota Silhouette Negatif</span>
                 <strong>{{ cluster.silhouette_negatif }}</strong>
             </div>
 
             <div class="profile-divider"></div>
 
             {% for key, label in criteria_labels.items() %}
+            {% set max_value = data.profiles|map(attribute=key)|max %}
             <div class="profile-metric">
                 <span>{{ label }}</span>
                 <strong>{{ "%.3f"|format(cluster[key]) }}</strong>
+            </div>
+            <div class="profile-bar" aria-hidden="true">
+                <span style="width: {{ ((cluster[key] / max_value) * 100)|round(1) if max_value else 0 }}%"></span>
             </div>
             {% endfor %}
 
             <div class="select-indicator">
                 <i class="bi bi-check-circle-fill"></i>
-                Pilih cluster ini
+                <span>Tetapkan cluster ini sebagai wilayah sasaran</span>
             </div>
         </label>
         {% endfor %}
@@ -72,19 +81,19 @@
     <div class="info-panel mt-4">
         <i class="bi bi-info-circle"></i>
         <div>
-            <strong>Perhatikan perbedaan dua ukuran ini</strong>
+            <strong>Dua ukuran dengan fungsi berbeda</strong>
             <p class="mb-0">
-                Skor kerentanan dihitung dari rata-rata indikator JPM, P1, P2,
-                dan pendidikan di bawah SD yang telah dinormalisasi.
-                Sementara itu, Silhouette digunakan untuk menilai kecocokan
-                anggota cluster. Keduanya memiliki fungsi berbeda.
+                Skor kerentanan dihitung dari rata-rata indikator JPM, P1, P2, dan pendidikan
+                di bawah SD yang telah dinormalisasi untuk menentukan tingkat kerawanan wilayah.
+                Silhouette mengukur kecocokan anggota terhadap cluster-nya (kualitas partisi),
+                bukan tingkat kemiskinan. Keduanya tidak dapat saling menggantikan.
             </p>
         </div>
     </div>
 
     <div class="form-actions">
         <button type="submit" class="btn-primary-custom">
-            Gunakan Cluster Terpilih <i class="bi bi-arrow-right"></i>
+            Tetapkan Wilayah Sasaran <i class="bi bi-arrow-right"></i>
         </button>
     </div>
 </form>

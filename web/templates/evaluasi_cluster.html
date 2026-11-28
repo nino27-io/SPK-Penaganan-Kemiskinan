@@ -1,19 +1,23 @@
-
 {% extends "base.html" %}
 
 {% block title %}Evaluasi Cluster | SPK Kemiskinan{% endblock %}
 {% block page_heading %}Evaluasi K-Means{% endblock %}
 
 {% block content %}
+{% set best_silhouette = data.evaluation|map(attribute='Silhouette Score')|max %}
+
 <div class="page-intro">
-    <span class="eyebrow">TAHAP 02</span>
-    <h1>Evaluasi K-Means</h1>
-    <p>Bandingkan hasil evaluasi beberapa jumlah cluster sebelum menentukan K final.</p>
+    <span class="eyebrow">Tahap 02 &mdash; Evaluasi K-Means</span>
+    <h1>Analisis Evaluasi Cluster</h1>
+    <p>
+        Bandingkan performa partisi K-Means pada beberapa nilai K melalui tiga
+        metrik evaluasi internal untuk menentukan jumlah cluster yang optimal.
+    </p>
 </div>
 
 <div class="summary-grid">
     <div class="summary-card">
-        <span>Dataset</span>
+        <span>Dataset Aktif</span>
         <strong class="summary-text">{{ data.filename }}</strong>
     </div>
     <div class="summary-card">
@@ -21,16 +25,21 @@
         <strong>{{ data.total_wilayah }}</strong>
     </div>
     <div class="summary-card">
-        <span>Jumlah Kandidat K</span>
+        <span>Kandidat K</span>
         <strong>{{ data.evaluation|length }}</strong>
+        <small>Nilai K diuji (2 &mdash; 5)</small>
     </div>
 </div>
 
 <div class="content-card">
     <div class="card-heading">
         <div>
-            <h2>Hasil Evaluasi Model</h2>
-            <p>Nilai Silhouette lebih tinggi umumnya menunjukkan pemisahan cluster yang lebih baik. Nilai DBI lebih rendah menunjukkan cluster yang lebih kompak dan terpisah.</p>
+            <h2>Tabel Hasil Evaluasi Model</h2>
+            <p class="mb-0">
+                Silhouette Score lebih tinggi mengindikasikan separasi antar-cluster lebih baik.
+                Davies-Bouldin Index lebih rendah menandakan cluster lebih kompak dan terpisah.
+                Inertia mengukur total jarak internal (elbow method).
+            </p>
         </div>
     </div>
 
@@ -48,11 +57,11 @@
             </thead>
             <tbody>
                 {% for row in data.evaluation %}
-                <tr>
-                    <td><span class="k-badge">{{ row["K"] }}</span></td>
-                    <td>{{ "%.6f"|format(row["Silhouette Score"]) }}</td>
-                    <td>{{ "%.6f"|format(row["Davies-Bouldin Index"]) }}</td>
-                    <td>{{ "%.6f"|format(row["Inertia"]) }}</td>
+                <tr class="{{ 'table-row-best' if row['Silhouette Score'] == best_silhouette else '' }}">
+                    <td><span class="k-badge">K = {{ row["K"] }}</span></td>
+                    <td class="font-monospace fw-semibold">{{ "%.6f"|format(row["Silhouette Score"]) }}</td>
+                    <td class="font-monospace">{{ "%.6f"|format(row["Davies-Bouldin Index"]) }}</td>
+                    <td class="font-monospace">{{ "%.6f"|format(row["Inertia"]) }}</td>
                     <td>{{ row["Iterations"] }}</td>
                     <td class="cluster-size-cell">{{ row["Cluster Sizes"] }}</td>
                 </tr>
@@ -65,38 +74,138 @@
 <div class="chart-grid mt-4">
     <div class="content-card">
         <h3>Silhouette Score</h3>
-        <p class="text-muted small">Semakin tinggi semakin baik.</p>
+        <p class="text-muted small mb-3">Semakin tinggi nilai semakin baik separasi cluster.</p>
         <div class="chart-container"><canvas id="silhouetteChart"></canvas></div>
     </div>
 
     <div class="content-card">
         <h3>Davies-Bouldin Index</h3>
-        <p class="text-muted small">Semakin rendah semakin baik.</p>
+        <p class="text-muted small mb-3">Semakin rendah nilai semakin kompak dan terpisah.</p>
         <div class="chart-container"><canvas id="dbiChart"></canvas></div>
     </div>
 
     <div class="content-card chart-full">
-        <h3>Elbow Method — Inertia</h3>
-        <p class="text-muted small">Amati perubahan penurunan inertia ketika jumlah cluster bertambah.</p>
+        <h3>Elbow Method &mdash; Inertia</h3>
+        <p class="text-muted small mb-3">
+            Amati titik &ldquo;siku&rdquo; pada kurva penurunan inertia saat jumlah cluster bertambah.
+        </p>
         <div class="chart-container chart-container-large"><canvas id="inertiaChart"></canvas></div>
+    </div>
+</div>
+
+<!-- Bagian Edukasi: Tiga Metrik Evaluasi K-Means -->
+<div class="content-card metrics-education-card">
+    <div class="metrics-education-header">
+        <div class="metrics-education-icon">
+            <i class="bi bi-mortarboard"></i>
+        </div>
+        <div>
+            <h2>Panduan Tiga Metrik Evaluasi K-Means</h2>
+            <p class="mb-0 text-muted">
+                Pahami fungsi dan arah interpretasi setiap ukuran sebelum menentukan jumlah cluster (K).
+            </p>
+        </div>
+    </div>
+
+    <div class="metrics-education-grid">
+        <!-- 1. Silhouette Score -->
+        <div class="metric-edu-item">
+            <div>
+                <div class="metric-edu-head">
+                    <span class="metric-edu-num">1</span>
+                    <span class="metric-edu-badge badge-higher">
+                        <i class="bi bi-arrow-up-right"></i> Semakin Tinggi Semakin Baik
+                    </span>
+                </div>
+                <h3 class="metric-edu-title">Silhouette Score</h3>
+                <div class="metric-edu-sub">Kualitas Pemisahan Cluster</div>
+                <p class="metric-edu-desc">
+                    Silhouette Score memiliki rentang nilai -1 hingga +1. Nilai yang semakin
+                    mendekati +1 menunjukkan bahwa anggota cluster semakin sesuai dengan kelompoknya
+                    dan memiliki pemisahan yang lebih jelas dari cluster lain. Nilai mendekati 0
+                    menunjukkan adanya tumpang tindih batas antarklaster, sedangkan nilai negatif
+                    mengindikasikan kemungkinan objek ditempatkan pada cluster yang kurang tepat.
+                    Semakin tinggi nilainya, semakin baik.
+                </p>
+            </div>
+            <div class="metric-edu-rule rule-higher">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Arah interpretasi: Maksimalkan nilai (pilih titik tertinggi)</span>
+            </div>
+        </div>
+
+        <!-- 2. Davies-Bouldin Index -->
+        <div class="metric-edu-item">
+            <div>
+                <div class="metric-edu-head">
+                    <span class="metric-edu-num">2</span>
+                    <span class="metric-edu-badge badge-lower">
+                        <i class="bi bi-arrow-down-right"></i> Semakin Rendah Semakin Baik
+                    </span>
+                </div>
+                <h3 class="metric-edu-title">Davies-Bouldin Index (DBI)</h3>
+                <div class="metric-edu-sub">Tingkat Kemiripan Antarcluster</div>
+                <p class="metric-edu-desc">
+                    DBI mengukur kualitas cluster berdasarkan perbandingan variasi dalam cluster
+                    dengan jarak antarcluster. Nilai yang semakin rendah menunjukkan cluster yang
+                    lebih kompak dan memiliki pemisahan yang lebih baik. Sebaliknya, nilai yang tinggi
+                    mengindikasikan cluster cenderung kurang terpisah atau memiliki variasi internal
+                    yang besar. Semakin rendah nilainya, semakin baik.
+                </p>
+            </div>
+            <div class="metric-edu-rule rule-lower">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Arah interpretasi: Minimalkan nilai (pilih titik terendah)</span>
+            </div>
+        </div>
+
+        <!-- 3. Inertia -->
+        <div class="metric-edu-item">
+            <div>
+                <div class="metric-edu-head">
+                    <span class="metric-edu-num">3</span>
+                    <span class="metric-edu-badge badge-elbow">
+                        <i class="bi bi-graph-down"></i> Analisis Pola Penurunan
+                    </span>
+                </div>
+                <h3 class="metric-edu-title">Inertia</h3>
+                <div class="metric-edu-sub">Kepadatan Anggota Cluster</div>
+                <p class="metric-edu-desc">
+                    Inertia menunjukkan jumlah kuadrat jarak setiap anggota cluster terhadap centroid
+                    kelompoknya. Nilai yang lebih rendah menunjukkan anggota cluster cenderung lebih
+                    dekat dengan centroid. Namun, Inertia umumnya terus menurun ketika jumlah cluster
+                    bertambah. Oleh karena itu, metrik ini digunakan bersama Elbow Method untuk
+                    mengidentifikasi titik ketika penambahan cluster tidak lagi memberikan penurunan
+                    Inertia yang signifikan.
+                </p>
+            </div>
+            <div class="metric-edu-rule rule-elbow">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Arah interpretasi: Cari titik belok (&ldquo;siku&rdquo;) penurunan kurva</span>
+            </div>
+        </div>
     </div>
 </div>
 
 <div class="info-panel mt-4">
     <i class="bi bi-lightbulb"></i>
     <div>
-        <strong>Catatan interpretasi</strong>
+        <strong>Catatan interpretasi multi-metrik</strong>
         <p class="mb-0">
-            Tidak ada satu metrik yang cukup untuk menentukan K terbaik.
-            Pertimbangkan Silhouette Score, Davies-Bouldin Index, Inertia,
-            ukuran setiap cluster, dan kemudahan interpretasi hasilnya.
+            Tidak ada satu metrik tunggal yang menentukan K optimal.
+            Pertimbangkan Silhouette Score, Davies-Bouldin Index, Inertia, distribusi ukuran cluster,
+            dan interpretabilitas domain terhadap karakteristik tipologi wilayah miskin.
         </p>
     </div>
 </div>
 
 <div class="content-card mt-4">
-    <h2>Pilih Jumlah Cluster</h2>
-    <p class="text-muted">Tentukan nilai K yang akan digunakan untuk membentuk profil wilayah.</p>
+    <div class="card-heading">
+        <div>
+            <h2>Pilih Jumlah Cluster</h2>
+            <p class="mb-0">Tentukan nilai K final untuk membentuk profil tipologi wilayah sasaran.</p>
+        </div>
+    </div>
 
     <form method="POST" action="{{ url_for('main.pilih_cluster') }}">
         <div class="k-selection-grid">
@@ -114,7 +223,7 @@
 
         <div class="form-actions">
             <button type="submit" class="btn-primary-custom">
-                Gunakan K Terpilih <i class="bi bi-arrow-right"></i>
+                Lanjut ke Profil Cluster <i class="bi bi-arrow-right"></i>
             </button>
         </div>
     </form>
@@ -122,12 +231,22 @@
 {% endblock %}
 
 
-
-
 {% block scripts %}
 <div id="evaluationData"
      data-evaluation='{{ data.evaluation|tojson|forceescape }}'>
 </div>
+
+<style>
+    .table-row-best {
+        background: rgba(255, 31, 158, 0.06) !important;
+        box-shadow: inset 3px 0 0 var(--c-magenta);
+    }
+    .table-row-best td:first-child .k-badge {
+        background: var(--c-magenta);
+        color: var(--c-moon);
+        border-color: transparent;
+    }
+</style>
 
 <script>
 (function () {
@@ -143,7 +262,7 @@
         row => "K = " + row.K
     );
 
-    function createChart(canvasId, label, values, color) {
+    function createChart(canvasId, label, values, color, fill) {
         const canvas = document.getElementById(canvasId);
 
         if (!canvas) return;
@@ -156,37 +275,47 @@
                     label: label,
                     data: values,
                     borderColor: color,
-                    backgroundColor: color + "20",
-                    pointBackgroundColor: "#FF1F9E",
-                    pointRadius: 5,
-                    pointHoverRadius: 7,
+                    backgroundColor: fill,
+                    pointBackgroundColor: "#DCDAD5",
+                    pointBorderColor: color,
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
                     borderWidth: 3,
                     fill: true,
-                    tension: 0.3
+                    tension: 0.35
                 }]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 animation: {
-                    duration: 900
+                    duration: 900,
+                    easing: "easeOutCubic"
+                },
+                interaction: {
+                    intersect: false,
+                    mode: "index"
                 },
                 plugins: {
-                    legend: {
-                        display: false
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: "#3D5B4C",
+                        titleColor: "#DCDAD5",
+                        bodyColor: "#DCDAD5",
+                        padding: 10,
+                        cornerRadius: 8
                     }
                 },
                 scales: {
                     y: {
                         beginAtZero: false,
-                        grid: {
-                            color: "#E8E6E0"
-                        }
+                        grid: { color: "rgba(61, 91, 76, 0.12)" },
+                        ticks: { color: "rgba(61, 91, 76, 0.7)", font: { family: "'DM Sans', sans-serif", size: 11 } }
                     },
                     x: {
-                        grid: {
-                            display: false
-                        }
+                        grid: { display: false },
+                        ticks: { color: "#3D5B4C", font: { family: "'DM Sans', sans-serif", size: 12, weight: 600 } }
                     }
                 }
             }
@@ -197,21 +326,24 @@
         "silhouetteChart",
         "Silhouette Score",
         evaluationRows.map(row => row["Silhouette Score"]),
-        "#3D5B4C"
+        "#3D5B4C",
+        "rgba(61, 91, 76, 0.12)"
     );
 
     createChart(
         "dbiChart",
         "Davies-Bouldin Index",
         evaluationRows.map(row => row["Davies-Bouldin Index"]),
-        "#FF1F9E"
+        "#FF1F9E",
+        "rgba(255, 31, 158, 0.10)"
     );
 
     createChart(
         "inertiaChart",
         "Inertia",
         evaluationRows.map(row => row["Inertia"]),
-        "#78917F"
+        "#3D5B4C",
+        "rgba(61, 91, 76, 0.08)"
     );
 })();
 </script>

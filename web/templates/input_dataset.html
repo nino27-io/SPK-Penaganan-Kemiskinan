@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 
 {% block title %}Input Dataset | SPK Kemiskinan{% endblock %}
@@ -6,9 +5,19 @@
 
 {% block content %}
 <div class="page-intro">
-    <span class="eyebrow">TAHAP 01</span>
-    <h1>Input Dataset</h1>
-    <p>Pilih sumber data yang akan digunakan dalam proses analisis.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+            <span class="eyebrow">Tahap 01 &mdash; Sumber Data</span>
+            <h1>Input Dataset</h1>
+            <p>
+                Tentukan sumber data yang akan diproses pada pipeline analisis.
+                Sistem melakukan validasi struktural dan statistik sebelum evaluasi clustering dijalankan.
+            </p>
+        </div>
+        <a href="{{ url_for('main.download_template') }}" class="btn-outline-custom">
+            <i class="bi bi-file-earmark-excel"></i> Unduh Template Data (.xlsx)
+        </a>
+    </div>
 </div>
 
 <form method="POST" enctype="multipart/form-data" id="datasetForm">
@@ -18,7 +27,10 @@
             <div class="dataset-option-content">
                 <div class="option-icon"><i class="bi bi-database-check"></i></div>
                 <h3>Dataset Bawaan</h3>
-                <p>Menggunakan dataset kemiskinan kabupaten/kota Indonesia Timur yang tersedia dalam aplikasi.</p>
+                <p>
+                    Menggunakan dataset indikator kemiskinan kabupaten/kota Indonesia Timur
+                    yang telah terkurasi dan siap dianalisis tanpa konfigurasi tambahan.
+                </p>
                 <span class="option-tag">Direkomendasikan untuk pengujian</span>
             </div>
         </label>
@@ -28,34 +40,39 @@
             <div class="dataset-option-content">
                 <div class="option-icon"><i class="bi bi-cloud-arrow-up"></i></div>
                 <h3>Unggah Dataset</h3>
-                <p>Gunakan dataset Excel sendiri dengan struktur kolom yang sesuai dengan format aplikasi.</p>
-                <span class="option-tag">File .xlsx</span>
+                <p>
+                    Gunakan berkas Excel mandiri dengan struktur kolom indikator
+                    yang identik dengan format dataset bawaan aplikasi.
+                </p>
+                <span class="option-tag">Format .xlsx &middot; Maks. 16 MB</span>
             </div>
         </label>
     </div>
 
     <div class="upload-panel" id="uploadPanel">
-        <label for="dataset" class="form-label fw-semibold">Pilih file Excel</label>
+        <label for="dataset" class="form-label d-block mb-2">Pilih berkas Excel (.xlsx)</label>
         <input type="file" name="dataset" id="dataset" class="form-control" accept=".xlsx">
-        <small class="text-muted">
-            Pastikan nama dan urutan kolom sama dengan struktur dataset bawaan.
+        <small class="text-muted d-block mt-2">
+            Pastikan nama dan urutan kolom indikator sama persis dengan struktur dataset bawaan
+            agar proses validasi dan normalisasi berjalan benar.
         </small>
     </div>
 
     <div class="info-panel mt-4">
-        <i class="bi bi-info-circle"></i>
+        <i class="bi bi-shield-check"></i>
         <div>
-            <strong>Validasi dataset</strong>
+            <strong>Protokol validasi otomatis</strong>
             <p class="mb-0">
-                Sistem akan memeriksa nilai kosong, duplikasi, nilai negatif,
-                rentang indikator, serta konsistensi total persentase pendidikan.
+                Pemeriksaan mencakup nilai kosong, baris duplikat, nilai negatif di luar rentang wajar,
+                konsistensi total persentase indikator pendidikan, serta kesesuaian tipe data
+                pada setiap kolom sebelum data dinormalisasi dengan Min-Max Scaler.
             </p>
         </div>
     </div>
 
     <div class="form-actions">
         <button type="submit" class="btn-primary-custom">
-            Validasi dan Evaluasi Dataset <i class="bi bi-arrow-right"></i>
+            Validasi &amp; Evaluasi Dataset <i class="bi bi-arrow-right"></i>
         </button>
     </div>
 </form>

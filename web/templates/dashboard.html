@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Dashboard | SPK Kemiskinan{% endblock %}
-{% block page_heading %}Dashboard{% endblock %}
+{% block page_heading %}Dashboard Analisis{% endblock %}
 
 {% block content %}
 {% set dashboard_data = data|default({}, true) %}
@@ -15,18 +15,16 @@
 {% set consistency_ratio = dashboard_data.get('consistency_ratio', 0) %}
 {% set ahp_consistent = dashboard_data.get('ahp_consistent', false) %}
 
-<div class="mb-4">
-    <div class="small fw-bold mb-2" style="color:#3D5B4C; letter-spacing:1px;">
-        RINGKASAN ANALISIS
-    </div>
-
-    <p class="text-muted">
-        Ringkasan hasil analisis prioritas wilayah kemiskinan
-        menggunakan K-Means, AHP, dan TOPSIS.
+<div class="page-intro">
+    <span class="eyebrow">Ringkasan Analisis</span>
+    <h1>Dashboard Eksekutif SPK</h1>
+    <p>
+        Ikhtisar analitik segmentasi wilayah dan pemeringkatan prioritas
+        program penanggulangan kemiskinan berbasis pipeline K-Means, AHP, dan TOPSIS.
     </p>
 </div>
 
-<!-- STATISTICS -->
+<!-- STATISTICS ASYMMETRIC GRID -->
 <div class="row g-3 mb-4">
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="stat-card">
@@ -35,7 +33,7 @@
                 <div class="stat-icon"><i class="bi bi-geo-alt"></i></div>
             </div>
             <div class="stat-value counter" data-value="{{ total_wilayah }}">{{ total_wilayah }}</div>
-            <div class="stat-note">Kabupaten/kota dalam dataset</div>
+            <div class="stat-note">Entitas kabupaten/kota terdaftar</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -45,7 +43,7 @@
                 <div class="stat-icon pink"><i class="bi bi-list-ol"></i></div>
             </div>
             <div class="stat-value counter" data-value="{{ total_alternatif }}">{{ total_alternatif }}</div>
-            <div class="stat-note">Wilayah yang diperingkat</div>
+            <div class="stat-note">Wilayah masuk prioritas analisis</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -55,7 +53,7 @@
                 <div class="stat-icon"><i class="bi bi-diagram-3"></i></div>
             </div>
             <div class="stat-value counter" data-value="{{ total_cluster }}">{{ total_cluster }}</div>
-            <div class="stat-note">K-Means dengan K = {{ k_final }}</div>
+            <div class="stat-note">Partisi K-Means (K = {{ k_final }})</div>
         </div>
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
@@ -65,66 +63,80 @@
                 <div class="stat-icon pink"><i class="bi bi-funnel"></i></div>
             </div>
             <div class="stat-value counter" data-value="{{ jumlah_dikecualikan }}">{{ jumlah_dikecualikan }}</div>
-            <div class="stat-note">Tidak masuk pemeringkatan</div>
+            <div class="stat-note">Tipologi non-prioritas intervensi</div>
         </div>
     </div>
 </div>
 
-<!-- CHART AND AHP -->
+<!-- CHART AND AHP EDITORIAL COMPOSTION -->
 <div class="row g-3 mb-4">
     <div class="col-12 col-xl-7">
         <div class="content-card">
             <div class="d-flex justify-content-between align-items-start mb-3">
                 <div>
-                    <h5 class="card-heading">Peringkat Prioritas Wilayah</h5>
-                    <p class="card-subheading mb-0">Nilai preferensi TOPSIS untuk 10 wilayah teratas</p>
+                    <h2>Peringkat Prioritas Wilayah</h2>
+                    <p class="card-subheading mb-0">Nilai preferensi kedekatan relatif TOPSIS untuk 10 wilayah teratas</p>
                 </div>
                 <span class="badge-accent">TOP 10</span>
             </div>
-            <div class="chart-container"><canvas id="rankingChart"></canvas></div>
-            <div id="chartEmpty" class="text-center text-secondary small py-5 d-none">Data grafik belum tersedia.</div>
+            <div class="chart-container chart-container-large">
+                <canvas id="rankingChart"></canvas>
+            </div>
+            <div id="chartEmpty" class="text-center text-secondary small py-5 d-none">
+                Data grafik belum tersedia. Silakan jalankan analisis terlebih dahulu.
+            </div>
         </div>
     </div>
     <div class="col-12 col-xl-5">
-        <div class="content-card">
-            <h5 class="card-heading">Konsistensi AHP</h5>
-            <p class="card-subheading mb-4">Pemeriksaan konsistensi matriks perbandingan berpasangan</p>
-            <div class="d-flex justify-content-between align-items-end">
-                <div>
-                    <div class="card-subheading mb-1">Consistency Ratio</div>
+        <div class="content-card h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h2>Konsistensi AHP</h2>
+                        <p class="card-subheading">Verifikasi matriks perbandingan berpasangan</p>
+                    </div>
+                    {% if ahp_consistent %}
+                        <span class="badge-success-soft"><i class="bi bi-check-circle me-1"></i> Konsisten</span>
+                    {% else %}
+                        <span class="badge-accent"><i class="bi bi-exclamation-circle me-1"></i> Perlu Revisi</span>
+                    {% endif %}
+                </div>
+
+                <div class="my-3">
+                    <div class="card-subheading mb-1">Consistency Ratio (CR)</div>
                     <div class="consistency-value">{{ "%.5f"|format(consistency_ratio|float) }}</div>
                 </div>
-                {% if ahp_consistent %}
-                    <span class="badge-success-soft"><i class="bi bi-check-circle me-1"></i> Konsisten</span>
-                {% else %}
-                    <span class="badge-accent"><i class="bi bi-exclamation-circle me-1"></i> Tidak Konsisten</span>
-                {% endif %}
+
+                <div class="progress-track mt-3">
+                    <div class="progress-fill" id="ahpProgress" data-progress="{{ [[consistency_ratio|float * 100, 0]|max, 100]|min }}"></div>
+                </div>
+                <div class="d-flex justify-content-between mt-2">
+                    <span class="card-subheading">CR Terhitung</span>
+                    <span class="card-subheading">Ambang Batas &lt; 0,10</span>
+                </div>
             </div>
-            <div class="progress-track mt-4"><div class="progress-fill" id="ahpProgress" data-progress="{{ [[consistency_ratio|float * 100, 0]|max, 100]|min }}"></div></div>
-            <div class="d-flex justify-content-between mt-2">
-                <span class="card-subheading">Nilai CR</span>
-                <span class="card-subheading">Batas CR &lt; 0,10</span>
-            </div>
-            <hr class="my-4">
-            <h6 class="card-heading">Konfigurasi Clustering</h6>
-            <div class="d-flex justify-content-between mt-3">
-                <span class="card-subheading">Jumlah cluster</span>
-                <strong>{{ k_final }}</strong>
-            </div>
-            <div class="d-flex justify-content-between mt-3">
-                <span class="card-subheading">Cluster dikecualikan</span>
-                <strong>{{ excluded_clusters|join(", ") if excluded_clusters else "-" }}</strong>
+
+            <div class="mt-4 pt-3 border-top" style="border-color: var(--border-soft) !important;">
+                <div class="card-subheading mb-2"><strong>PARAMETER CLUSTERING</strong></div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="card-subheading">K terpilih</span>
+                    <strong>K = {{ k_final }}</strong>
+                </div>
+                <div class="d-flex justify-content-between py-1">
+                    <span class="card-subheading">Cluster dikecualikan</span>
+                    <strong>{{ excluded_clusters|join(", ") if excluded_clusters else "-" }}</strong>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- TOPSIS TABLE -->
-<div class="content-card">
+<div class="content-card ranking-table-card">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-            <h5 class="card-heading">10 Wilayah Prioritas Teratas</h5>
-            <p class="card-subheading mb-0">Hasil pemeringkatan berdasarkan nilai preferensi TOPSIS</p>
+            <h2>10 Wilayah Prioritas Teratas</h2>
+            <p class="card-subheading mb-0">Urutan rekomendasi intervensi berdasarkan solusi ideal TOPSIS</p>
         </div>
         <span class="badge-accent">METODE TOPSIS</span>
     </div>
@@ -132,17 +144,23 @@
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th width="100">Peringkat</th>
+                    <th width="120">Peringkat</th>
                     <th>Nama Kabupaten/Kota</th>
-                    <th width="190">Nilai Preferensi</th>
+                    <th width="220" class="text-end">Nilai Preferensi</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in top_10 %}
                 <tr>
-                    <td><span class="rank-number">#{{ item.get('peringkat', loop.index) }}</span></td>
+                    <td>
+                        {% if loop.index == 1 %}
+                            <span class="rank-first"><i class="bi bi-trophy-fill"></i> #1</span>
+                        {% else %}
+                            <span class="rank-number">#{{ item.get('peringkat', loop.index) }}</span>
+                        {% endif %}
+                    </td>
                     <td class="fw-semibold">{{ item.get('kabupaten_kota', '-') }}</td>
-                    <td>{{ "%.6f"|format(item.get('nilai_preferensi', 0)|float) }}</td>
+                    <td class="text-end font-monospace fw-bold">{{ "%.6f"|format(item.get('nilai_preferensi', 0)|float) }}</td>
                 </tr>
                 {% else %}
                 <tr><td colspan="3" class="text-center text-secondary py-4">Belum ada hasil pemeringkatan.</td></tr>
@@ -164,7 +182,7 @@ document.addEventListener("DOMContentLoaded", function () {
     counters.forEach(function (element) {
         const target = Number(element.dataset.value);
         if (!Number.isFinite(target)) return;
-        const duration = 900;
+        const duration = 850;
         const startTime = performance.now();
         function updateCounter(currentTime) {
             const elapsed = currentTime - startTime;
@@ -176,6 +194,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         requestAnimationFrame(updateCounter);
     });
+
+    const ahpFill = document.getElementById("ahpProgress");
+    if (ahpFill && ahpFill.dataset.progress) {
+        const p = Math.min(Math.max(parseFloat(ahpFill.dataset.progress), 0), 100);
+        ahpFill.style.width = p + "%";
+    }
 
     const rankingElement = document.getElementById("rankingData");
     let rankingData = [];
@@ -206,8 +230,8 @@ document.addEventListener("DOMContentLoaded", function () {
             datasets: [{
                 data: values,
                 backgroundColor: labels.map((_, index) => index === 0 ? "#FF1F9E" : "#3D5B4C"),
-                borderRadius: 7,
-                barThickness: 15
+                borderRadius: 8,
+                barThickness: 16
             }]
         },
         options: {
@@ -216,11 +240,25 @@ document.addEventListener("DOMContentLoaded", function () {
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
-                tooltip: { callbacks: { label: context => " Nilai: " + Number(context.raw).toFixed(6) } }
+                tooltip: {
+                    backgroundColor: "#3D5B4C",
+                    titleColor: "#DCDAD5",
+                    bodyColor: "#DCDAD5",
+                    padding: 10,
+                    cornerRadius: 8,
+                    callbacks: { label: context => " Preferensi: " + Number(context.raw).toFixed(6) }
+                }
             },
             scales: {
-                x: { beginAtZero: true, grid: { color: "#EAE8E2" } },
-                y: { grid: { display: false } }
+                x: {
+                    beginAtZero: true,
+                    grid: { color: "rgba(61, 91, 76, 0.12)" },
+                    ticks: { color: "rgba(61, 91, 76, 0.7)", font: { family: "'DM Sans', sans-serif", size: 11 } }
+                },
+                y: {
+                    grid: { display: false },
+                    ticks: { color: "#3D5B4C", font: { family: "'DM Sans', sans-serif", size: 12, weight: 600 } }
+                }
             }
         }
     });

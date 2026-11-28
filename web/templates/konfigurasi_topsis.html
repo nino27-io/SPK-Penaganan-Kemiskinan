@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Konfigurasi TOPSIS | SPK Kemiskinan{% endblock %}
+{% block page_heading %}Konfigurasi TOPSIS &mdash; Penetapan Tipe Kriteria &amp; Alternatif{% endblock %}
+
+{% block content %}
+<div class="page-intro">
+    <span class="eyebrow">Tahap 05 &mdash; Metode Perangkingan</span>
+    <h1>Konfigurasi TOPSIS</h1>
+    <p>
+        Periksa kembali preferensi bobot AHP yang konsisten, atur orientasi
+        Benefit/Cost tiap indikator, serta tinjau daftar alternatif wilayah
+        sasaran sebelum menjalankan perangkingan TOPSIS.
+    </p>
+</div>
+
+<div class="summary-grid">
+    <div class="summary-card">
+        <span>Wilayah Sasaran</span>
+        <strong>{{ total_alternatif }}</strong>
+        <small>Dari cluster {{ selected_clusters|join(", ") }}</small>
+    </div>
+    <div class="summary-card">
+        <span>Status Logika AHP</span>
+        <strong>CR = {{ "%.4f"|format(consistency["Consistency Ratio"]) }}</strong>
+        <small class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Konsisten (CR &lt; 0,10)</small>
+    </div>
+    <div class="summary-card">
+        <span>Jumlah Indikator</span>
+        <strong>{{ criteria_columns|length }}</strong>
+        <small>Terbobot AHP</small>
+    </div>
+</div>
+
+<form method="POST" id="topsisForm">
+    <!-- 1. Review Bobot AHP -->
+    <div class="content-card mb-4">
+        <div class="card-heading">
+            <div>
+                <h2>1. Review Bobot AHP (Lolos Uji Konsistensi)</h2>
+                <p class="mb-0">
+                    Bobot prioritas kriteria ini diturunkan langsung dari matriks AHP pada Tahap 04.
+                    Tidak perlu dihitung ulang selama perbandingan tidak diubah.
+                </p>
+            </div>
+            <a href="{{ url_for('main.konfigurasi_ahp') }}" class="btn-outline-custom">
+                <i class="bi bi-pencil-square"></i> Ubah Bobot AHP
+            </a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table custom-table align-middle">
+                <thead>
+                    <tr>
+                        <th>Indikator</th>
+                        <th class="text-end">Bobot Prioritas</th>
+                        <th class="text-end">Kontribusi</th>
+                        <th width="35%">Visualisasi Bobot</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in weights %}
+                    <tr>
+                        <td class="fw-semibold">{{ item["Kriteria"] }}</td>
+                        <td class="font-monospace text-end">{{ "%.6f"|format(item["Bobot"]) }}</td>
+                        <td class="text-end">{{ "%.2f"|format(item["Bobot"] * 100) }}%</td>
+                        <td>
+                            <div class="profile-bar" aria-hidden="true">
+                                <span style="width: {{ (item['Bobot'] * 100)|round(1) }}%"></span>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="fw-bold table-total">
+                        <td>Total</td>
+                        <td class="font-monospace text-end">{{ "%.6f"|format(weights|map(attribute='Bobot')|sum) }}</td>
+                        <td class="text-end">100,00%</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Pengaturan Tipe Benefit / Cost -->
+    <div class="content-card mb-4">
+        <div class="card-heading">
+            <div>
+                <h2>2. Pengaturan Orientasi Kriteria (Benefit / Cost)</h2>
+                <p class="mb-0">
+                    <strong>Benefit</strong>: semakin tinggi nilai indikator di suatu wilayah, semakin diprioritaskan.<br>
+                    <strong>Cost</strong>: semakin rendah nilai indikator di suatu wilayah, semakin diprioritaskan.
+                </p>
+            </div>
+        </div>
+
+        <div class="criteria-type-list">
+            {% for criterion in criteria_columns %}
+            <div class="criteria-type-row">
+                <div>
+                    <strong>{{ criteria_labels[criterion] }}</strong>
+                    <small>{{ criterion }}</small>
+                </div>
+
+                <select class="form-select criteria-select"
+                        name="type_{{ criterion }}"
+                        id="type_{{ criterion }}"
+                        data-criterion="{{ criterion }}"
+                        required>
+                    <option value="benefit" {% if default_types[criterion] == 'benefit' %}selected{% endif %}>Benefit</option>
+                    <option value="cost" {% if default_types[criterion] == 'cost' %}selected{% endif %}>Cost</option>
+                </select>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="info-panel mt-4">
+            <i class="bi bi-info-circle"></i>
+            <div>
+                <strong>Justifikasi orientasi kriteria kemiskinan</strong>
+                <p class="mb-0">
+                    Secara default pada kajian kemiskinan: Jumlah Penduduk Miskin (JPM), Kedalaman (P1), Keparahan (P2),
+                    dan Pendidikan &lt;SD berorientasi <em>Benefit</em> (makin besar nilainya, makin mendesak bantuan).
+                    Sebaliknya, proporsi pendidikan &ge;SMA berorientasi <em>Cost</em> (capaian pendidikan tinggi menurunkan urgensi intervensi darurat).
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Review Daftar Alternatif Wilayah -->
+    <div class="content-card mb-4">
+        <div class="card-heading">
+            <div>
+                <h2>3. Review Daftar Alternatif Wilayah Sasaran</h2>
+                <p class="mb-0">
+                    Total {{ total_alternatif }} kabupaten/kota yang ditetapkan dari Cluster {{ selected_clusters|join(", ") }}.
+                    Urutan dan data indikator asli dipertahankan secara utuh.
+                </p>
+            </div>
+            <a href="{{ url_for('main.profil_cluster') }}" class="btn-outline-custom">
+                <i class="bi bi-diagram-3"></i> Ubah Cluster Sasaran
+            </a>
+        </div>
+
+        <div class="table-responsive" style="max-height: 380px; overflow-y: auto;">
+            <table class="table custom-table table-hover align-middle mb-0">
+                <thead class="sticky-top">
+                    <tr>
+                        <th width="60">No</th>
+                        <th>Kabupaten / Kota</th>
+                        <th class="text-center">Cluster</th>
+                        <th class="text-end">JPM</th>
+                        <th class="text-end">P1</th>
+                        <th class="text-end">P2</th>
+                        <th class="text-end">&lt;SD (%)</th>
+                        <th class="text-end">SD/SMP (%)</th>
+                        <th class="text-end">&ge;SMA (%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in alternatives %}
+                    <tr>
+                        <td class="text-muted">{{ loop.index }}</td>
+                        <td class="fw-semibold">{{ row["kabupaten_kota"] }}</td>
+                        <td class="text-center">
+                            <span class="badge bg-secondary">Cluster {{ row["cluster"] }}</span>
+                        </td>
+                        <td class="font-monospace text-end">{{ "%.2f"|format(row["jpm"]) }}</td>
+                        <td class="font-monospace text-end">{{ "%.3f"|format(row["p1"]) }}</td>
+                        <td class="font-monospace text-end">{{ "%.3f"|format(row["p2"]) }}</td>
+                        <td class="font-monospace text-end">{{ "%.2f"|format(row["pendidikan_bawah_sd"]) }}</td>
+                        <td class="font-monospace text-end">{{ "%.2f"|format(row["pendidikan_sd_smp"]) }}</td>
+                        <td class="font-monospace text-end">{{ "%.2f"|format(row["pendidikan_sma"]) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 4. Ringkasan Konfigurasi Sebelum Perhitungan -->
+    <div class="content-card mb-4 summary-box">
+        <div class="card-heading">
+            <div>
+                <h2>4. Ringkasan Konfigurasi Sebelum Perhitungan</h2>
+                <p class="mb-0">Periksa ringkasan parameter sebelum menjalankan algoritma TOPSIS.</p>
+            </div>
+        </div>
+
+        <div class="summary-param-grid">
+            <div class="param-item">
+                <span class="param-label">Jumlah Alternatif</span>
+                <strong class="param-value">{{ total_alternatif }} Kabupaten/Kota</strong>
+            </div>
+            <div class="param-item">
+                <span class="param-label">Cluster Sumber</span>
+                <strong class="param-value">Cluster {{ selected_clusters|join(", ") }}</strong>
+            </div>
+            <div class="param-item">
+                <span class="param-label">Uji Konsistensi AHP</span>
+                <strong class="param-value text-success">CR = {{ "%.4f"|format(consistency["Consistency Ratio"]) }} (Lolos)</strong>
+            </div>
+            <div class="param-item">
+                <span class="param-label">Orientasi Indikator</span>
+                <strong class="param-value" id="summaryTypeCount">5 Benefit, 1 Cost</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aksi -->
+    <div class="form-actions mt-4">
+        <a href="{{ url_for('main.konfigurasi_ahp') }}" class="btn-outline-custom me-2">
+            <i class="bi bi-arrow-left"></i> Kembali ke AHP
+        </a>
+        <button type="submit" class="btn-primary-custom" id="topsisCalcBtn">
+            Hitung Perangkingan TOPSIS <i class="bi bi-arrow-right"></i>
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const selects = document.querySelectorAll(".criteria-select");
+    const summarySpan = document.getElementById("summaryTypeCount");
+    const form = document.getElementById("topsisForm");
+    const calcBtn = document.getElementById("topsisCalcBtn");
+
+    function updateSummary() {
+        let benefit = 0;
+        let cost = 0;
+        selects.forEach(s => {
+            if (s.value === "benefit") benefit++;
+            else if (s.value === "cost") cost++;
+        });
+        if (summarySpan) {
+            summarySpan.textContent = `${benefit} Benefit, ${cost} Cost`;
+        }
+    }
+
+    selects.forEach(s => s.addEventListener("change", updateSummary));
+    updateSummary();
+
+    // Feedback proses langsung saat form dikirim
+    form.addEventListener("submit", function () {
+        if (calcBtn) {
+            calcBtn.disabled = true;
+            calcBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> Menghitung TOPSIS...';
+        }
+    });
+})();
+</script>
+{% endblock %}

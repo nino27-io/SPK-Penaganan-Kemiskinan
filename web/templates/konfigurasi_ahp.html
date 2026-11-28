@@ -1,46 +1,58 @@
-
 {% extends "base.html" %}
 
 {% block title %}Konfigurasi AHP | SPK Kemiskinan{% endblock %}
-{% block page_heading %}Konfigurasi AHP dan TOPSIS{% endblock %}
+{% block page_heading %}Konfigurasi AHP &mdash; Uji Konsistensi Matriks{% endblock %}
 
 {% block content %}
 <div class="page-intro">
-    <span class="eyebrow">TAHAP 04</span>
-    <h1>Bobot Kriteria dan Jenis Kriteria</h1>
-    <p>Atur tingkat kepentingan antarkriteria dan tentukan orientasi setiap kriteria untuk TOPSIS.</p>
+    <span class="eyebrow">Tahap 04 &mdash; Penyesuaian Preferensi Kebijakan</span>
+    <h1>Penyesuaian Preferensi Kebijakan (AHP)</h1>
+    <p>
+        Tentukan tingkat kepentingan tiap indikator kemiskinan melalui matriks
+        perbandingan berpasangan. Nilai ini diolah menjadi bobot prioritas
+        kebijakan yang diterapkan pada perangkingan TOPSIS.
+    </p>
 </div>
 
 <div class="summary-grid">
     <div class="summary-card">
-        <span>Alternatif Terpilih</span>
+        <span>Wilayah Sasaran</span>
         <strong>{{ total_alternatif }}</strong>
+        <small>Wilayah dari cluster yang dipilih</small>
     </div>
     <div class="summary-card">
-        <span>Jumlah Kriteria</span>
+        <span>Indikator Penilai</span>
         <strong>6</strong>
+        <small>Jumlah kriteria dibandingkan</small>
+    </div>
+    <div class="summary-card">
+        <span>Skala Perbandingan</span>
+        <strong>1 &mdash; 9</strong>
+        <small>Skala Saaty pairwise comparison</small>
     </div>
 </div>
 
-<form method="POST" id="ahpForm">
+<form method="POST" id="ahpForm" novalidate>
     <div class="content-card">
         <div class="card-heading">
             <div>
-                <h2>Matriks Perbandingan Berpasangan AHP</h2>
-                <p>Isi nilai kepentingan kriteria pada bagian segitiga atas matriks.</p>
+                <h2>Matriks Perbandingan Berpasangan</h2>
+                <p class="mb-0">
+                    Pilih indikator yang lebih penting dan tingkat kepentingannya.
+                    Nilai kebalikannya (resiprokal) dihitung otomatis pada sel
+                    sisi seberang, dan diagonal matriks selalu bernilai 1.
+                </p>
             </div>
         </div>
 
         <div class="info-panel mb-4">
             <i class="bi bi-info-circle"></i>
             <div>
-                <strong>Skala perbandingan Saaty</strong>
+                <strong>Keterangan skala Saaty</strong>
                 <p class="mb-0">
-                    1 = sama penting, 3 = sedikit lebih penting,
-                    5 = lebih penting, 7 = sangat lebih penting,
-                    9 = mutlak lebih penting. Nilai 2, 4, 6, dan 8
-                    dapat digunakan sebagai nilai antara.
-                    Nilai kebalikannya merepresentasikan arah perbandingan sebaliknya.
+                    1 = sama penting, 3 = sedikit lebih penting, 5 = jelas lebih
+                    penting, 7 = sangat penting, 9 = mutlak penting. Nilai 2, 4, 6,
+                    dan 8 digunakan untuk pertimbangan antara dua tingkat.
                 </p>
             </div>
         </div>
@@ -49,7 +61,7 @@
             <table class="table ahp-table align-middle">
                 <thead>
                     <tr>
-                        <th>Kriteria</th>
+                        <th>Indikator</th>
                         {% for name in criteria_names %}
                         <th>{{ name }}</th>
                         {% endfor %}
@@ -58,23 +70,38 @@
                 <tbody>
                     {% for i in range(6) %}
                     <tr>
-                        <th>{{ criteria_names[i] }}</th>
+                        <th class="ahp-row-label">{{ criteria_names[i] }}</th>
                         {% for j in range(6) %}
-                        <td>
+                        <td class="ahp-cell {{ 'ahp-diagonal' if i == j else 'ahp-pair' if j > i else 'ahp-reciprocal-cell' }}">
                             {% if i == j %}
-                                <span class="matrix-diagonal">1</span>
+                            <span class="matrix-diagonal">1</span>
                             {% elif j > i %}
-                                <input
-                                    class="form-control matrix-input"
-                                    type="number"
-                                    name="m_{{ i }}_{{ j }}"
-                                    min="0.001"
-                                    step="any"
-                                    value="{{ initial_values['m_' ~ i ~ '_' ~ j] }}"
-                                    required
-                                >
+                            <div class="ahp-pair-control" data-i="{{ i }}" data-j="{{ j }}">
+                                <label class="visually-hidden"
+                                       for="dir_{{ i }}_{{ j }}">Indikator lebih penting</label>
+                                <select class="ahp-direction"
+                                        id="dir_{{ i }}_{{ j }}"
+                                        name="direction_{{ i }}_{{ j }}">
+                                    <option value="ij">{{ criteria_names[i] }}</option>
+                                    <option value="ji">{{ criteria_names[j] }}</option>
+                                </select>
+                                <label class="visually-hidden"
+                                       for="int_{{ i }}_{{ j }}">Skala Saaty</label>
+                                <select class="ahp-intensity"
+                                        id="int_{{ i }}_{{ j }}"
+                                        name="intensity_{{ i }}_{{ j }}">
+                                    {% for value, label in saaty_scale %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="hidden" name="m_{{ i }}_{{ j }}"
+                                       class="ahp-matrix-value"
+                                       value="{{ initial_values.get('m_' ~ i ~ '_' ~ j, 1) }}">
+                                <span class="ahp-readout" aria-live="polite"></span>
+                            </div>
                             {% else %}
-                                <span class="matrix-reciprocal" data-i="{{ i }}" data-j="{{ j }}">—</span>
+                            <span class="ahp-reciprocal"
+                                  data-i="{{ i }}" data-j="{{ j }}">&mdash;</span>
                             {% endif %}
                         </td>
                         {% endfor %}
@@ -84,99 +111,201 @@
             </table>
         </div>
 
-        <p class="text-muted small mb-0">
-            Nilai awal menggunakan matriks eksperimen. Silakan ubah sesuai
-            dasar pertimbangan dan justifikasi penelitian.
-        </p>
-    </div>
-
-    <div class="content-card mt-4">
-        <h2>Jenis Kriteria TOPSIS</h2>
-        <p class="text-muted">
-            Benefit berarti nilai lebih besar dianggap lebih diutamakan.
-            Cost berarti nilai lebih kecil dianggap lebih diutamakan.
-        </p>
-
-        <div class="criteria-type-list">
-            {% for criterion in criteria_columns %}
-            <div class="criteria-type-row">
-                <div>
-                    <strong>{{ criteria_labels[criterion] }}</strong>
-                    <small>{{ criterion }}</small>
-                </div>
-
-                <select class="form-select criteria-select" name="type_{{ criterion }}" required>
-                    <option value="benefit" {% if default_types[criterion] == 'benefit' %}selected{% endif %}>Benefit</option>
-                    <option value="cost" {% if default_types[criterion] == 'cost' %}selected{% endif %}>Cost</option>
-                </select>
-            </div>
-            {% endfor %}
-        </div>
-
-        <div class="info-panel mt-4">
-            <i class="bi bi-exclamation-triangle"></i>
+        <!-- Feedback proses kalkulasi (nyata, tanpa delay buatan) -->
+        <div id="ahpProgress" class="ahp-progress" role="status" aria-live="polite" hidden>
+            <span class="ahp-progress-spinner" aria-hidden="true"></span>
             <div>
-                <strong>Periksa dasar penentuan benefit/cost</strong>
-                <p class="mb-0">
-                    Orientasi kriteria harus sesuai dengan makna indikator dan
-                    tujuan prioritas penelitian. Perubahan orientasi dapat
-                    mengubah hasil ranking, sehingga perlu dijelaskan dalam
-                    metodologi.
-                </p>
+                <strong>Menghitung Consistency Ratio...</strong>
+                <small>Sistem sedang mengolah matriks dan memeriksa konsistensi penilaian.</small>
             </div>
         </div>
+
+        <!-- Hasil Uji Konsistensi Matriks -->
+        {% if consistency %}
+        <div class="consistency-panel {% if is_consistent %}consistency-ok{% else %}consistency-bad{% endif %}">
+            <div class="consistency-header">
+                <h3>Hasil Uji Konsistensi Matriks</h3>
+                {% if is_consistent %}
+                <span class="status-badge status-ok">
+                    <i class="bi bi-check-circle-fill"></i> Konsisten
+                </span>
+                {% else %}
+                <span class="status-badge status-bad">
+                    <i class="bi bi-exclamation-circle-fill"></i> Tidak Konsisten
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="consistency-cr">
+                <span class="consistency-label">Consistency Ratio (CR)</span>
+                <strong class="consistency-cr-value {% if is_consistent %}text-ok{% else %}text-bad{% endif %}">
+                    {{ "%.6f"|format(cr_value) if cr_value is not none else "—" }}
+                </strong>
+                <span class="consistency-threshold">
+                    Ambang batas: CR &lt; 0,10
+                </span>
+            </div>
+
+            <div class="consistency-grid">
+                {% for rec in consistency_records %}
+                <div>
+                    <span class="consistency-label">{{ rec.nama }}</span>
+                    <strong class="consistency-value">{{ rec.format|format(rec.nilai) }}</strong>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="consistency-note">
+                {% if is_consistent %}
+                <i class="bi bi-check-circle-fill me-2"></i>
+                Konsisten. Nilai CR &lt; 0,10 menandakan penilaian indikator tidak
+                saling bertentangan. Bobot prioritas dapat digunakan dan tombol
+                lanjut ke TOPSIS telah diaktifkan.
+                {% else %}
+                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                Tidak konsisten. Nilai CR &ge; 0,10 menandakan pertentangan logika
+                pada perbandingan. Sesuaikan kembali nilai hingga CR &lt; 0,10
+                sebelum melanjutkan ke TOPSIS.
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if is_consistent and weights %}
+        <div class="weights-panel mt-4">
+            <h3>Bobot Prioritas Kriteria (Hasil Perhitungan)</h3>
+            <table class="table custom-table mt-2">
+                <thead>
+                    <tr>
+                        <th>Indikator</th>
+                        <th class="text-end">Bobot Prioritas</th>
+                        <th class="text-end">Persentase</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in weights %}
+                    <tr>
+                        <td class="fw-semibold">{{ item["Kriteria"] }}</td>
+                        <td class="font-monospace text-end">{{ "%.6f"|format(item["Bobot"]) }}</td>
+                        <td class="text-end">{{ "%.2f"|format(item["Bobot"] * 100) }}%</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="fw-bold table-total">
+                        <td>Total</td>
+                        <td class="font-monospace text-end">{{ "%.6f"|format(weights|map(attribute='Bobot')|sum) }}</td>
+                        <td class="text-end">100,00%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <p class="text-muted small mb-0 mt-3">
+            Kriteria dengan bobot lebih besar memperoleh prioritas lebih tinggi
+            dalam penentuan peringkat wilayah sasaran.
+        </p>
     </div>
 
-    <div class="form-actions">
-        <button type="submit" class="btn-primary-custom">
-            Hitung AHP dan TOPSIS <i class="bi bi-calculator"></i>
+    <div class="form-actions ahp-actions">
+        <button type="submit" class="btn-primary-custom" id="ahpTestBtn">
+            <i class="bi bi-calculator"></i> Uji Konsistensi Matriks
         </button>
+        {% if is_consistent %}
+        <a href="{{ url_for('main.konfigurasi_topsis') }}"
+           class="btn-primary-custom btn-next-ahp"
+           id="ahpNextBtn">
+            Lanjut ke Konfigurasi TOPSIS <i class="bi bi-arrow-right"></i>
+        </a>
+        {% else %}
+        <span class="btn-primary-custom btn-next-ahp is-disabled"
+              id="ahpNextBtn"
+              aria-disabled="true"
+              title="Lakukan Uji Konsistensi Matriks hingga konsisten (CR &lt; 0,10) terlebih dahulu">
+            Lanjut ke Konfigurasi TOPSIS <i class="bi bi-arrow-right"></i>
+        </span>
+        {% endif %}
     </div>
 </form>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    const matrixInputs = document.querySelectorAll(".matrix-input");
+(function () {
+    const form = document.getElementById("ahpForm");
+    const progress = document.getElementById("ahpProgress");
+    const testBtn = document.getElementById("ahpTestBtn");
 
-    function updateReciprocals() {
-        matrixInputs.forEach(input => {
-            const parts = input.name.split("_");
-            const i = Number(parts[1]);
-            const j = Number(parts[2]);
+    function computePair(i, j) {
+        const dirSel = document.querySelector(`select[name="direction_${i}_${j}"]`);
+        const intSel = document.querySelector(`select[name="intensity_${i}_${j}"]`);
+        const hidden = document.querySelector(`input[name="m_${i}_${j}"]`);
+        const readout = document.querySelector(`div[data-i="${i}"][data-j="${j}"] .ahp-readout`);
+        const reciprocal = document.querySelector(`.ahp-reciprocal[data-i="${j}"][data-j="${i}"]`);
 
-            const reciprocal = document.querySelector(
-                `.matrix-reciprocal[data-i="${j}"][data-j="${i}"]`
-            );
+        if (!dirSel || !intSel || !hidden) return;
 
-            if (!reciprocal) return;
+        const direction = dirSel.value;
+        const intensity = Number(intSel.value);
+        const value = direction === "ij" ? intensity : 1 / intensity;
 
-            const value = Number(input.value);
+        // Nilai resiprokal: pasangan seberang selalu 1/nilai.
+        hidden.value = value;
 
-            reciprocal.textContent =
-                Number.isFinite(value) && value > 0
-                ? (1 / value).toFixed(4)
-                : "—";
-        });
+        if (reciprocal) {
+            reciprocal.textContent = (1 / value).toFixed(4);
+        }
+
+        const nameI = dirSel.options[0].text;
+        const nameJ = dirSel.options[1].text;
+        const important = direction === "ij" ? nameI : nameJ;
+        const other = direction === "ij" ? nameJ : nameI;
+
+        if (readout) {
+            readout.textContent = `${important} ${intensity}× lebih penting dari ${other}`;
+        }
     }
 
-    matrixInputs.forEach(input => {
-        input.addEventListener("input", updateReciprocals);
+    document.querySelectorAll(".ahp-direction, .ahp-intensity").forEach(select => {
+        select.addEventListener("change", function () {
+            const parts = this.name.split("_");
+            computePair(Number(parts[1]), Number(parts[2]));
+        });
     });
 
-    updateReciprocals();
+    // Inisialisasi tampilan dari nilai matriks tersimpan.
+    document.querySelectorAll(".ahp-pair-control").forEach(ctrl => {
+        const i = Number(ctrl.dataset.i);
+        const j = Number(ctrl.dataset.j);
+        const hidden = ctrl.querySelector('input[type="hidden"]');
+        const dirSel = ctrl.querySelector("select.ahp-direction");
+        const intSel = ctrl.querySelector("select.ahp-intensity");
 
-    document.getElementById("ahpForm").addEventListener("submit", event => {
-        for (const input of matrixInputs) {
-            const value = Number(input.value);
+        if (!hidden || !dirSel || !intSel) return;
 
-            if (!Number.isFinite(value) || value <= 0) {
-                event.preventDefault();
-                alert("Semua nilai perbandingan AHP harus berupa angka positif.");
-                input.focus();
-                return;
-            }
+        const value = Number(hidden.value || 1);
+
+        if (value >= 1) {
+            dirSel.value = "ij";
+            intSel.value = String(Math.min(9, Math.max(1, Math.round(value))));
+        } else {
+            dirSel.value = "ji";
+            intSel.value = String(Math.min(9, Math.max(1, Math.round(1 / value))));
+        }
+
+        computePair(i, j);
+    });
+
+    // Feedback proses nyata: tampil selama permintaan kalkulasi berjalan.
+    // Tidak ada delay buatan; form langsung dikirim ke server.
+    form.addEventListener("submit", function () {
+        if (progress) {
+            progress.hidden = false;
+        }
+        if (testBtn) {
+            testBtn.disabled = true;
+            testBtn.innerHTML = '<span class="ahp-progress-spinner" aria-hidden="true"></span> Menghitung...';
         }
     });
+})();
 </script>
 {% endblock %}

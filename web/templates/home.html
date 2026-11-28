@@ -1,69 +1,133 @@
-
 {% extends "base.html" %}
 
 {% block title %}Beranda | SPK Kemiskinan{% endblock %}
 {% block page_heading %}Beranda{% endblock %}
 
 {% block content %}
-<div class="hero-panel">
+<section class="hero-panel">
     <div class="hero-content">
-        <span class="eyebrow">DECISION SUPPORT SYSTEM</span>
+        <span class="eyebrow">Decision Support System</span>
         <h1>Analisis Prioritas Wilayah<br>Kerentanan Kemiskinan</h1>
         <p>
-            Sistem pendukung keputusan untuk mengelompokkan wilayah
-            dan menyusun prioritas berdasarkan indikator kemiskinan
-            menggunakan K-Means, AHP, dan TOPSIS.
+            Platform analitik pengambilan keputusan untuk segmentasi wilayah rentan
+            dan perankingan prioritas intervensi program kemiskinan berbasis
+            integrasi metode K-Means, AHP, dan TOPSIS.
         </p>
         <a href="{{ url_for('main.input_dataset') }}" class="btn-primary-custom">
             Mulai Analisis <i class="bi bi-arrow-right"></i>
         </a>
     </div>
 
-    <div class="hero-visual">
+    <div class="hero-visual" aria-hidden="true">
         <div class="visual-circle circle-one"></div>
         <div class="visual-circle circle-two"></div>
-        <div class="visual-icon"><i class="bi bi-bar-chart-line"></i></div>
+        <div class="visual-icon">
+            <img src="{{ url_for('static', filename='images/Info.png') }}"
+                 alt="Informasi analisis SPK"
+                 width="1536"
+                 height="1024">
+        </div>
         <div class="floating-chip chip-one">K-Means</div>
         <div class="floating-chip chip-two">AHP</div>
         <div class="floating-chip chip-three">TOPSIS</div>
     </div>
-</div>
+</section>
+
+<section class="method-strip" aria-label="Metode yang digunakan">
+    <div class="method-item">
+        <i class="bi bi-diagram-3"></i>
+        <div>
+            <strong>K-Means Clustering</strong>
+            <span>Segmentasi tipologi wilayah berdasarkan kemiripan indikator kemiskinan</span>
+        </div>
+    </div>
+    <div class="method-item">
+        <i class="bi bi-sliders"></i>
+        <div>
+            <strong>Analytical Hierarchy Process</strong>
+            <span>Pembobotan kriteria berpasangan dengan verifikasi rasio konsistensi</span>
+        </div>
+    </div>
+    <div class="method-item">
+        <i class="bi bi-trophy"></i>
+        <div>
+            <strong>TOPSIS Ranking</strong>
+            <span>Perangkingan kedekatan relatif terhadap solusi ideal positif dan negatif</span>
+        </div>
+    </div>
+</section>
 
 <div class="section-heading">
-    <div>
-        <span class="eyebrow">ALUR ANALISIS</span>
-        <h2>Tahapan Pengambilan Keputusan</h2>
-        <p>Analisis dilakukan secara bertahap dan parameter dapat ditentukan pengguna.</p>
-    </div>
+    <span class="eyebrow">Alur Analisis</span>
+    <h2>Tahapan Pengambilan Keputusan</h2>
+    <p>Workflow terstruktur dari validasi data mentah hingga perangkingan prioritas intervensi wilayah.</p>
 </div>
 
-<div class="workflow-grid">
-    <div class="workflow-card">
-        <span class="step-number">01</span>
-        <i class="bi bi-database"></i>
-        <h3>Input Dataset</h3>
-        <p>Gunakan dataset bawaan atau unggah data Excel untuk dianalisis.</p>
-    </div>
+<ol class="process-flow">
+    <li class="process-step">
+        <div class="process-marker"><span>01</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-database"></i>
+                <h3>Input Dataset</h3>
+            </div>
+            <p>Gunakan dataset bawaan Indonesia Timur atau unggah data Excel baru dengan validasi otomatis terhadap missing value, skala indikator, dan integritas data.</p>
+        </div>
+    </li>
 
-    <div class="workflow-card">
-        <span class="step-number">02</span>
-        <i class="bi bi-diagram-3"></i>
-        <h3>Clustering</h3>
-        <p>Evaluasi beberapa nilai K dan tentukan jumlah cluster.</p>
-    </div>
+    <li class="process-step">
+        <div class="process-marker"><span>02</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-diagram-3"></i>
+                <h3>Evaluasi K-Means</h3>
+            </div>
+            <p>Evaluasi model pada rentang K=2 hingga K=5 dengan metrik Silhouette Score, Davies-Bouldin Index, dan Inertia untuk menentukan partisi optimal.</p>
+        </div>
+    </li>
 
-    <div class="workflow-card">
-        <span class="step-number">03</span>
-        <i class="bi bi-sliders"></i>
-        <h3>AHP</h3>
-        <p>Atur perbandingan kriteria dan periksa konsistensi bobot.</p>
-    </div>
+    <li class="process-step">
+        <div class="process-marker"><span>03</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-grid-3x3-gap"></i>
+                <h3>Penetapan Wilayah Sasaran</h3>
+            </div>
+            <p>Tinjau karakteristik setiap kelompok wilayah dan tetapkan cluster sasaran yang akan dianalisis lebih lanjut.</p>
+        </div>
+    </li>
 
-    <div class="workflow-card">
-        <span class="step-number">04</span>
-        <i class="bi bi-trophy"></i>
-        <h3>TOPSIS</h3>
-        <p>Hitung nilai preferensi dan urutan prioritas wilayah.</p>
-    </div>
-</div>
+    <li class="process-step">
+        <div class="process-marker"><span>04</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-sliders"></i>
+                <h3>Konfigurasi AHP</h3>
+            </div>
+            <p>Atur preferensi kebijakan melalui matriks perbandingan berpasangan Saaty, lalu luluskan Uji Logika Penilaian (CR &lt; 0,10).</p>
+        </div>
+    </li>
+
+    <li class="process-step">
+        <div class="process-marker"><span>05</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-alt"></i>
+                <h3>Konfigurasi TOPSIS</h3>
+            </div>
+            <p>Tentukan orientasi kriteria benefit atau cost, periksa bobot AHP, dan jalankan perangkingan wilayah.</p>
+        </div>
+    </li>
+
+    <li class="process-step">
+        <div class="process-marker"><span>06</span></div>
+        <div class="process-body">
+            <div class="process-head">
+                <i class="bi bi-trophy"></i>
+                <h3>Hasil Ranking Prioritas</h3>
+            </div>
+            <p>Hasil pemeringkatan lengkap wilayah prioritas, visualisasi Top 10, dekomposisi jarak ideal D+/D-, dan opsi cetak laporan.</p>
+        </div>
+    </li>
+</ol>
 {% endblock %}
