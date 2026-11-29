@@ -16,13 +16,17 @@ def create_app():
 
     if os.environ.get("VERCEL"):
         instance_path = "/tmp/instance"
-        os.makedirs(instance_path, exist_ok=True)
 
     if instance_path and not os.path.isabs(instance_path):
         instance_path = os.path.abspath(instance_path)
 
     app = Flask(__name__, instance_path=instance_path)
     app.config.from_object(Config)
+
+    # Pastikan folder instance (SQLite + upload) selalu ada.
+    # Di PythonAnywhere folder ini tidak ikut ter-clone karena di-.gitignore.
+    os.makedirs(app.instance_path, exist_ok=True)
+    os.makedirs(os.path.join(app.instance_path, "uploads"), exist_ok=True)
 
     db.init_app(app)
 
