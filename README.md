@@ -1,3 +1,13 @@
+---
+title: SPK Kemiskinan Indonesia Timur
+emoji: 🏔️
+colorFrom: green
+colorTo: pink
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # SPK Penanganan Kemiskinan Indonesia Timur
 
 Sistem Pendukung Keputusan (SPK) untuk memprioritaskan wilayah penanganan kemiskinan di Indonesia Timur menggunakan hybrid method:
@@ -66,6 +76,19 @@ python -m pytest -q
 | Variable | Deskripsi | Default |
 |---|---|---|
 | `SECRET_KEY` | Kunci rahasia Flask session | `dev-key-spk-kemiskinan` (dev fallback, **ganti untuk production**) |
+
+## Deployment gratis (Hugging Face Spaces — direkomendasikan)
+
+`Dockerfile` dan metadata `sdk: docker` di bagian atas README ini dipakai Hugging Face Spaces.
+
+Langkah:
+1. Push repo ke GitHub.
+2. Buka https://huggingface.co/new-space → pilih **Docker** SDK, Space **public**.
+3. Hubungkan repo `https://github.com/nino27-io/SPK-Penaganan-Kemiskinan`, branch `master`.
+4. Tambah environment variable `SECRET_KEY` (string acak).
+5. Build otomatis berjalan; aplikasi tersedia di URL Space.
+
+Space gratis tidur setelah ~48 jam tanpa kunjungan dan otomatis hidup saat dibuka.
 
 ## Catatan Keamanan & Deployment
 - Jangan gunakan `SECRET_KEY` default di production.
