@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.gitignore
+tests/
+outputs/
+instance/
+*.db
+*.sqlite
+*.sqlite3
+audit_notebook.txt
+data/eksperimen_lengkap.ipynb
+README.md
