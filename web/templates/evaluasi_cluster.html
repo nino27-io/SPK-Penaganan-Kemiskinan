@@ -57,7 +57,7 @@
             </thead>
             <tbody>
                 {% for row in data.evaluation %}
-                <tr class="{{ 'table-row-best' if row['Silhouette Score'] == best_silhouette else '' }}">
+                <tr>
                     <td><span class="k-badge">K = {{ row["K"] }}</span></td>
                     <td class="font-monospace fw-semibold">{{ "%.6f"|format(row["Silhouette Score"]) }}</td>
                     <td class="font-monospace">{{ "%.6f"|format(row["Davies-Bouldin Index"]) }}</td>
@@ -139,7 +139,7 @@
             <div>
                 <div class="metric-edu-head">
                     <span class="metric-edu-num">2</span>
-                    <span class="metric-edu-badge badge-lower">
+                    <span class="metric-edu-badge badge-elbow">
                         <i class="bi bi-arrow-down-right"></i> Semakin Rendah Semakin Baik
                     </span>
                 </div>
@@ -153,7 +153,7 @@
                     yang besar. Semakin rendah nilainya, semakin baik.
                 </p>
             </div>
-            <div class="metric-edu-rule rule-lower">
+            <div class="metric-edu-rule rule-elbow">
                 <i class="bi bi-check-circle-fill"></i>
                 <span>Arah interpretasi: Minimalkan nilai (pilih titik terendah)</span>
             </div>
@@ -236,17 +236,7 @@
      data-evaluation='{{ data.evaluation|tojson|forceescape }}'>
 </div>
 
-<style>
-    .table-row-best {
-        background: rgba(255, 31, 158, 0.06) !important;
-        box-shadow: inset 3px 0 0 var(--c-magenta);
-    }
-    .table-row-best td:first-child .k-badge {
-        background: var(--c-magenta);
-        color: var(--c-moon);
-        border-color: transparent;
-    }
-</style>
+
 
 <script>
 (function () {

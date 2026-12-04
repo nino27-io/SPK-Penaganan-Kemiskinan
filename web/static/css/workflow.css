@@ -969,17 +969,6 @@
 .metric-edu-rule.rule-lower i { color: var(--c-magenta); }
 .metric-edu-rule.rule-elbow i { color: var(--c-juniper); }
 
-.table-row-best {
-    background: rgba(255, 31, 158, 0.06) !important;
-    box-shadow: inset 3px 0 0 var(--c-magenta);
-}
-
-.table-row-best td:first-child .k-badge {
-    background: var(--c-magenta);
-    color: var(--c-moon);
-    border-color: transparent;
-}
-
 .profile-bar {
     position: relative;
     height: 6px;
