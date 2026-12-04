@@ -16,15 +16,66 @@ Sistem Pendukung Keputusan (SPK) untuk memprioritaskan wilayah penanganan kemisk
 ## Struktur Proyek
 ```text
 .
-├── data/                  # Dataset default & output eksperimen
-├── src/                   # Logika inti SPK (AHP, K-Means, TOPSIS, dll.)
-├── tests/                 # Unit tests
-├── web/                   # Flask app (routes, templates, static, services)
-├── config.py              # Konfigurasi Flask
-├── run.py                 # Entry point lokal
-├── wsgi.py                # Entry point WSGI (PythonAnywhere)
-└── requirements.txt       # Dependensi Python
+├── data/                              # Dataset bawaan & output eksperimen
+│   ├── data_kemiskinan_..._timur.xlsx # Dataset default (sumber data)
+│   ├── eksperimen_lengkap.ipynb       # Notebook eksperimen awal
+│   ├── hasil_ranking_topsis.csv       # Output eksperimen
+│   └── hasil_ranking_topsis.xlsx      # Output eksperimen
+├── src/                               # Logika inti SPK (pure Python, tanpa framework)
+│   ├── data_loader.py                 #   Memuat & memvalidasi dataset
+│   ├── preprocessing.py               #   Normalisasi Min-Max
+│   ├── clustering.py                  #   Evaluasi K-Means (K=2..5)
+│   ├── cluster_analysis.py            #   Profil cluster & seleksi kerentanan
+│   ├── ahp.py                         #   Pembobotan AHP + uji konsistensi
+│   ├── topsis.py                      #   Perhitungan ranking TOPSIS
+│   ├── sensitivity.py                 #   Analisis sensitivitas bobot & orientasi
+│   ├── reporting.py                   #   Ringkasan hasil per cluster
+│   └── pipeline.py                    #   Orkestrasi seluruh tahap (untuk eksperimen)
+├── web/                               # Aplikasi Flask (antarmuka pengguna)
+│   ├── __init__.py                    #   Application factory (create_app)
+│   ├── routes.py                      #   Blueprint rute + stepper 6 tahap
+│   ├── models.py                      #   (Kosong, siap model SQLAlchemy)
+│   ├── services/
+│   │   └── spk_service.py             #   State workflow in-memory + jembatan ke src/
+│   ├── templates/                     #   Jinja2 (9 halaman + base)
+│   └── static/
+│       ├── css/                       #   style.css, workflow.css
+│       └── images/                    #   logo.svg, Info.png
+├── tests/                             # Unit test (pytest, 29 test)
+├── config.py                          # Konfigurasi Flask (SECRET_KEY, SQLite, dll.)
+├── run.py                             # Entry point lokal (debug)
+├── wsgi.py                            # Entry point WSGI (PythonAnywhere)
+├── requirements.txt                   # Dependensi runtime
+├── .env.example                       # Template SECRET_KEY untuk dev
+├── .gitignore                         # Aturan file yang diabaikan Git
+├── DEPLOY_PYTHONANYWHERE.md           # Panduan deploy PythonAnywhere
+└── README.md                          # Dokumen ini
 ```
+
+## Arsitektur Aplikasi
+
+Aplikasi memakai pola **layered architecture** dengan pemisahan tegas antara logika dan presentasi:
+
+| Lapisan | Lokasi | Tanggung jawab |
+|---|---|---|
+| Presentasi | `web/templates`, `web/static` | Tampilan Jinja2, CSS, interaksi klien |
+| Rute | `web/routes.py` | Menerima request, validasi input, flash, redirect |
+| Layanan | `web/services/spk_service.py` | Menyimpan state workflow in-memory, menjembatani rute ke `src/` |
+| Logika | `src/` | Perhitungan AHP, K-Means, TOPSIS, sensitivitas (tanpa Flask) |
+| Data | `data/`, `instance/` | Dataset Excel, SQLite runtime, file upload |
+
+Alur data satu arah:
+
+```text
+Upload/Pilih Dataset → src/data_loader → src/preprocessing → src/clustering
+      → src/cluster_analysis → src/ahp → src/topsis → web/routes → templates
+```
+
+Catatan arsitektur:
+
+- `src/` tidak mengimpor Flask sehingga dapat diuji terpisah (lihat `tests/`).
+- State analisis disimpan di `_WORKFLOWS` (memori proses), sehingga deployment harus berjalan satu proses (PythonAnywhere memakai uWSGI dengan worker tunggal).
+- `instance/` dan `outputs/` dibuat otomatis saat aplikasi start dan tidak dilacak Git.
 
 ## Persyaratan
 - Python 3.10+ (disarankan 3.12/3.14 sesuai environment)
