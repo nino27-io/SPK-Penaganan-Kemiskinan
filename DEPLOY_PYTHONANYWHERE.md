@@ -19,10 +19,8 @@ File yang **tidak perlu** di-upload / tidak dipakai runtime:
 ```
 .venv/, venv/       -> dibuat ulang di PythonAnywhere
 tests/              -> hanya untuk lokal
-instance/, *.db     -> dibuat otomatis saat startup (sudah diperbaiki di web/__init__.py)
+instance/, *.db     -> dibuat otomatis saat startup (lihat web/__init__.py)
 outputs/, uploads/  -> dibuat otomatis saat startup
-api/, vercel.json   -> khusus Vercel
-Dockerfile          -> khusus HF Spaces
 README*.md          -> dokumentasi
 .git/               -> tetap ada karena clone via git, tidak masalah
 ```
@@ -37,43 +35,50 @@ Ukuran source < 5 MB. Dependensi setelah `pip install --no-cache-dir` ≈ 288 MB
 cd ~
 git clone https://github.com/nino27-io/SPK-Penaganan-Kemiskinan.git
 cd SPK-Penaganan-Kemiskinan
-git pull origin master
-python3.10 -m venv venv
+python3 -m venv venv
 source venv/bin/activate
 pip install --no-cache-dir -r requirements.txt
 ```
 
-Versi Python venv **harus sama** dengan versi yang dipilih di tab Web.
+Cek versi Python yang dipakai venv:
+
+```bash
+python --version
+```
+
+Versi ini **harus sama** dengan versi yang dipilih di tab Web.
 
 ### 2. Tab Web → Add a new web app
 
 - Pilih **Manual configuration**, bukan Flask.
-- Pilih **Python 3.10**.
+- Pilih versi Python yang sama dengan venv (misal Python 3.13).
 
 ### 3. Konfigurasi
 
 - **Source code**: `/home/nino27/SPK-Penaganan-Kemiskinan`
 - **Working directory**: `/home/nino27/SPK-Penaganan-Kemiskinan`
 - **Virtualenv**: `/home/nino27/SPK-Penaganan-Kemiskinan/venv`
-- **WSGI configuration file** (`/var/www/nino27_pythonanywhere_com_wsgi.py`), isi:
+- **WSGI configuration file** (`/var/www/nino27_pythonanywhere_com_wsgi.py`). Isi lengkapnya ada di langkah 4 (termasuk `SECRET_KEY`).
+
+### 4. Secret Key
+
+Karena akun gratis tidak punya menu Environment variables, set `SECRET_KEY`
+langsung di file WSGI. Ganti isi file WSGI menjadi:
 
 ```python
 import sys
+import os
 
 path = '/home/nino27/SPK-Penaganan-Kemiskinan'
 if path not in sys.path:
     sys.path.insert(0, path)
 
+os.environ['SECRET_KEY'] = 'spk-prod-nino27-secret-8192'
+
 from wsgi import app as application
 ```
 
-### 4. Environment variable
-
-Tab Web → **Environment variables**:
-
-```
-SECRET_KEY = <string-acak-panjang>
-```
+Ganti nilai `SECRET_KEY` di atas dengan string acak Anda sendiri untuk production.
 
 ### 5. Reload
 
@@ -90,6 +95,17 @@ Harus balas:
 ```
 
 Lalu uji alur penuh: Input Dataset → Evaluasi Cluster → Profil Cluster → AHP → TOPSIS → Hasil Ranking.
+
+## Update setelah ada perubahan kode
+
+PythonAnywhere **tidak auto-update** dari GitHub. Setiap push ke `master`, jalankan di Bash console:
+
+```bash
+cd ~/SPK-Penaganan-Kemiskinan
+git pull origin master
+```
+
+Lalu klik **Reload** di tab Web. Jangan Reload saat pengguna sedang di tengah alur analisis — state alur disimpan di RAM dan akan hilang.
 
 ## Jika masih error
 

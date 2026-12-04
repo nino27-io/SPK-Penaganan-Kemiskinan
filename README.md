@@ -1,13 +1,3 @@
----
-title: SPK Kemiskinan Indonesia Timur
-emoji: 🏔️
-colorFrom: green
-colorTo: pink
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # SPK Penanganan Kemiskinan Indonesia Timur
 
 Sistem Pendukung Keputusan (SPK) untuk memprioritaskan wilayah penanganan kemiskinan di Indonesia Timur menggunakan hybrid method:
@@ -31,7 +21,8 @@ Sistem Pendukung Keputusan (SPK) untuk memprioritaskan wilayah penanganan kemisk
 ├── tests/                 # Unit tests
 ├── web/                   # Flask app (routes, templates, static, services)
 ├── config.py              # Konfigurasi Flask
-├── run.py                 # Entry point
+├── run.py                 # Entry point lokal
+├── wsgi.py                # Entry point WSGI (PythonAnywhere)
 └── requirements.txt       # Dependensi Python
 ```
 
@@ -77,18 +68,21 @@ python -m pytest -q
 |---|---|---|
 | `SECRET_KEY` | Kunci rahasia Flask session | `dev-key-spk-kemiskinan` (dev fallback, **ganti untuk production**) |
 
-## Deployment gratis (Hugging Face Spaces — direkomendasikan)
+## Deployment gratis (PythonAnywhere)
 
-`Dockerfile` dan metadata `sdk: docker` di bagian atas README ini dipakai Hugging Face Spaces.
+Aplikasi di-hosting di [PythonAnywhere](https://www.pythonanywhere.com) tier gratis (Beginner).
+Tidak perlu kartu kredit; web app tersedia terus-menerus di `nino27.pythonanywhere.com`.
 
-Langkah:
-1. Push repo ke GitHub.
-2. Buka https://huggingface.co/new-space → pilih **Docker** SDK, Space **public**.
-3. Hubungkan repo `https://github.com/nino27-io/SPK-Penaganan-Kemiskinan`, branch `master`.
-4. Tambah environment variable `SECRET_KEY` (string acak).
-5. Build otomatis berjalan; aplikasi tersedia di URL Space.
+Cara deploy (panduan lengkap: `DEPLOY_PYTHONANYWHERE.md`):
 
-Space gratis tidur setelah ~48 jam tanpa kunjungan dan otomatis hidup saat dibuka.
+1. Clone repo di PythonAnywhere Bash.
+2. Buat venv, `pip install --no-cache-dir -r requirements.txt`.
+3. Tab Web → Manual configuration → pilih versi Python sesuai venv.
+4. Set Source code, Working directory, dan Virtualenv ke path repo.
+5. Edit WSGI file: `from wsgi import app as application` + atur `SECRET_KEY` di `os.environ`.
+6. Klik **Reload** di tab Web.
+
+Catatan: web app perlu `git pull` manual setelah setiap push, lalu **Reload** di dashboard.
 
 ## Catatan Keamanan & Deployment
 - Jangan gunakan `SECRET_KEY` default di production.
